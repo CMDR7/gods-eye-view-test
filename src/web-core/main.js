@@ -197,7 +197,7 @@ async function loadEarthquakes() {
     const place = feature.properties?.place ?? 'UNKNOWN LOCATION';
     addPoint(layer, lon, lat, 0, `M${mag.toFixed(1)} ${place}`.trim(), color, Math.min(14, 4 + mag * 1.4), {
       type: 'EARTHQUAKE', name: place, id: feature.id || 'USGS EVENT', source: 'USGS', updated,
-      magnitude: mag, depth: Number.isFinite(Number(depth)) ? Number(depth) : 0, altitude: 0,
+      magnitude: mag, depth: Number.isFinite(Number(depth)) ? Number(depth) : 0, altitude: 0,\n      eventTime: feature.properties?.time ?? null, eventUpdated: feature.properties?.updated ?? null,\n      status: feature.properties?.status || '—', tsunami: Number(feature.properties?.tsunami || 0),\n      felt: feature.properties?.felt ?? null, significance: feature.properties?.sig ?? null,\n      eventType: feature.properties?.type || '—', magnitudeType: feature.properties?.magType || '—',\n      eventUrl: feature.properties?.url || null,
     });
   }
   return feed.metadata?.count ?? layer.dataSource.entities.values.length;
@@ -464,10 +464,28 @@ function updateTargetPanel(entity) {
   setTargetField('targetType', meta.type === 'AIRCRAFT' ? `${meta.classification === 'military' ? 'MILITARY' : 'CIVILIAN'} AIRCRAFT` : meta.type || 'UNKNOWN'); setTargetField('targetName', meta.name || 'UNKNOWN'); setTargetField('targetId', meta.id || entity?.id || '—');
   setTargetField('targetPosition', `${formatCoordinate(lat, 'N', 'S')} / ${formatCoordinate(lon, 'E', 'W')}`); setTargetField('targetAltitude', `${formatNumber(altitude, 0)} M`); setTargetField('targetSource', meta.source || '—'); setTargetField('targetUpdated', formatUpdated(meta.updated));
   const detail = $('targetDetail');
-  if (meta.type === 'AIRCRAFT') { detail.hidden = false; setTargetField('targetDetailLabel', 'CALLSIGN'); setTargetField('targetDetailValue', meta.callsign || meta.name || '—'); }
-  else if (meta.type === 'SATELLITE') { detail.hidden = false; setTargetField('targetDetailLabel', 'NORAD'); setTargetField('targetDetailValue', meta.norad || meta.id || '—'); }
-  else if (meta.type === 'EARTHQUAKE') { detail.hidden = false; setTargetField('targetDetailLabel', 'MAG / DEPTH'); setTargetField('targetDetailValue', `M${formatNumber(meta.magnitude, 1)} / ${formatNumber(meta.depth, 1)} KM`); }
-  else detail.hidden = true;
+  const detailLabels = detail?.querySelectorAll('[data-detail-label]') || [];
+  const detailValues = detail?.querySelectorAll('[data-detail-value]') || [];
+  const setDetails = (items) => {
+    detail.hidden = items.length === 0;
+    detailLabels.forEach((node, index) => { node.textContent = items[index]?.[0] || 'DETAIL'; });
+    detailValues.forEach((node, index) => { node.textContent = items[index]?.[1] ?? '—'; });
+  };
+  if (meta.type === 'AIRCRAFT') setDetails([['CALLSIGN', meta.callsign || meta.name || '—']]);
+  else if (meta.type === 'SATELLITE') setDetails([['NORAD', meta.norad || meta.id || '—']]);
+  else if (meta.type === 'EARTHQUAKE') {
+    const eventDate = (value) => value ? new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC' : '—';
+    setDetails([
+      ['MAGNITUDE', `M${formatNumber(meta.magnitude, 1)}`],
+      ['DEPTH', `${formatNumber(meta.depth, 1)} KM`],
+      ['EVENT TIME', eventDate(meta.eventTime)],
+      ['LAST UPDATED', eventDate(meta.eventUpdated)],
+      ['STATUS', meta.status || '—'],
+      ['TYPE', meta.eventType || '—'],
+      ['FELT REPORTS', meta.felt == null ? 'NONE REPORTED' : String(meta.felt)],
+      ['SIGNIFICANCE / TSUNAMI', `${meta.significance ?? '—'} / ${meta.tsunami ? 'YES' : 'NO'}`],
+    ]);
+  } else setDetails([]);
   $('targetPanel').hidden = false; $('targetTrack').textContent = state.viewer.trackedEntity === entity ? 'UNTRACK' : 'TRACK';
 }
 function clearSelectedTarget() {
