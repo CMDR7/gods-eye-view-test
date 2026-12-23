@@ -4,8 +4,7 @@
  */
 
 #brand,
-#gevTimeHud,
-#status {
+#gevTimeHud {
   color: var(--gev-ui-text);
   background: var(--gev-ui-surface);
   border: 1px solid var(--gev-ui-border);
@@ -23,12 +22,44 @@
   color: var(--gev-ui-muted);
 }
 
+/* Passive operational readout: text-only, positioned beneath the clock. */
 #status {
-  max-width: min(360px, calc(100vw - 32px));
-  padding: 8px 11px;
+  top: calc(max(14px, var(--gev-ui-safe-top)) + 91px);
+  right: auto;
+  bottom: auto;
+  left: max(14px, var(--gev-ui-safe-left));
+  z-index: 11;
+  max-width: min(460px, calc(100vw - 28px));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: rgba(165, 226, 238, .78);
   font-family: 'Rajdhani', sans-serif;
   font-size: 12px;
-  letter-spacing: .07em;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: .09em;
+  text-shadow: 0 0 5px rgba(0, 220, 255, .34), 0 0 13px rgba(0, 220, 255, .16);
+  pointer-events: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#status[data-type="ok"] {
+  color: rgba(140, 255, 181, .82);
+  text-shadow: 0 0 5px rgba(80, 255, 155, .32), 0 0 12px rgba(80, 255, 155, .14);
+}
+
+#status[data-type="warn"] {
+  color: rgba(255, 211, 107, .86);
+  text-shadow: 0 0 5px rgba(255, 190, 65, .3), 0 0 12px rgba(255, 190, 65, .13);
+}
+
+#status[data-type="error"] {
+  color: rgba(255, 112, 112, .86);
+  text-shadow: 0 0 5px rgba(255, 80, 80, .3), 0 0 12px rgba(255, 80, 80, .13);
 }
 
 .menuToggle {
@@ -267,8 +298,9 @@
   }
 
   #status {
-    bottom: max(14px, var(--gev-ui-safe-bottom));
-    max-width: min(62vw, 320px);
+    top: calc(max(14px, var(--gev-ui-safe-top)) + 91px);
+    max-width: min(76vw, 420px);
+    font-size: 11px;
   }
 
   #gevTimeHud {
@@ -285,24 +317,24 @@
 }
 
 /* MOBILE REFINEMENT // denser controls and lighter glass surface */
-.commandPanel {
-  background: rgba(8, 14, 21, .74);
-  backdrop-filter: blur(19px) saturate(122%);
-  -webkit-backdrop-filter: blur(19px) saturate(122%);
-}
-
-.commandPanel .controlStack button {
-  min-height: 56px;
-  height: 56px;
-  padding: 5px;
-}
-
-.commandPanel .controlStack .gevGlyph {
-  width: 30px;
-  height: 30px;
-}
-
 @media (max-width: 600px) {
+  .commandPanel {
+    background: rgba(8, 14, 21, .74);
+    backdrop-filter: blur(19px) saturate(122%);
+    -webkit-backdrop-filter: blur(19px) saturate(122%);
+  }
+
+  .commandPanel .controlStack button {
+    min-height: 54px;
+    height: 54px;
+    padding: 5px;
+  }
+
+  .commandPanel .controlStack .gevGlyph {
+    width: 30px;
+    height: 30px;
+  }
+
   .commandPanel {
     padding-top: 13px;
     padding-right: max(14px, var(--gev-ui-safe-right));
