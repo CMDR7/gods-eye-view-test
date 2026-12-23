@@ -534,7 +534,6 @@ async function toggleEnglishMap() {
   if (!viewer || viewer.isDestroyed()) return;
 
   if (state.englishMapEnabled) {
-    const request = ++state.imageryRequestSequence;
     const fallbackLayer = viewer.imageryLayers.addImageryProvider(createOsmImagery());
     const previousLayer = state.baseImageryLayer;
     state.baseImageryLayer = fallbackLayer;
@@ -576,7 +575,7 @@ async function toggleEnglishMap() {
   } catch (error) {
     console.warn('[GEV] English imagery unavailable; retaining current basemap', error);
     const detail = String(error?.message || error || 'imagery unavailable')
-      .replace(/\\s+/g, ' ')
+      .replace(/\s+/g, ' ')
       .slice(0, 64);
     setStatus(`ENGLISH MAP UNAVAILABLE // ${detail}`, 'warn');
   } finally {
