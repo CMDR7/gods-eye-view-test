@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   AIRCRAFT_RENDER_BATCH_SIZE,
   MAX_AIRCRAFT_RENDER_COUNT,
+  MOBILE_AIRCRAFT_RENDER_COUNT,
   renderAircraftInBatches,
 } from './aircraftRenderQueue.js';
 
@@ -54,13 +55,14 @@ test('aircraft entity changes are coalesced into bounded batches', async () => {
 
   assert.equal(count, 45);
   assert.deepEqual(rendered, items);
-  assert.deepEqual(collection.batchSizes, [20, 20, 5]);
-  assert.equal(AIRCRAFT_RENDER_BATCH_SIZE, 20);
-  assert.equal(yields, 2);
+  assert.deepEqual(collection.batchSizes, [12, 12, 12, 9]);
+  assert.equal(AIRCRAFT_RENDER_BATCH_SIZE, 12);
+  assert.equal(yields, 3);
   assert.equal(collection.suspended, false);
 });
 
-test('aircraft rendering is capped at 100 contacts on mobile', async () => {
+test('aircraft rendering is capped at 24 contacts on mobile', async () => {
+  globalThis.window = { matchMedia: () => ({ matches: true }) };
   const collection = createCollection();
   const items = Array.from({ length: 260 }, (_, index) => index);
   const rendered = [];
@@ -76,11 +78,13 @@ test('aircraft rendering is capped at 100 contacts on mobile', async () => {
   });
 
   assert.equal(MAX_AIRCRAFT_RENDER_COUNT, 100);
-  assert.equal(count, 100);
-  assert.equal(rendered.length, 100);
-  assert.deepEqual(rendered, items.slice(0, 100));
-  assert.deepEqual(collection.batchSizes, [20, 20, 20, 20, 20]);
+  assert.equal(MOBILE_AIRCRAFT_RENDER_COUNT, 24);
+  assert.equal(count, 24);
+  assert.equal(rendered.length, 24);
+  assert.deepEqual(rendered, items.slice(0, 24));
+  assert.deepEqual(collection.batchSizes, [12, 12]);
   assert.equal(collection.suspended, false);
+  delete globalThis.window;
 });
 
 test('aircraft rendering stops between batches when its request becomes stale', async () => {
@@ -101,9 +105,9 @@ test('aircraft rendering stops between batches when its request becomes stale', 
     },
   });
 
-  assert.equal(count, 20);
-  assert.equal(rendered.length, 20);
-  assert.deepEqual(collection.batchSizes, [20]);
+  assert.equal(count, 12);
+  assert.equal(rendered.length, 12);
+  assert.deepEqual(collection.batchSizes, [12]);
   assert.equal(collection.suspended, false);
 });
 

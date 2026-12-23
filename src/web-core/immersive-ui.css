@@ -1,0 +1,285 @@
+/* GEV IMMERSIVE UI // responsive presentation shell
+ * Uses existing DOM IDs and existing application event handlers.
+ * No new data paths, state machines, or Cesium dependencies.
+ */
+
+#brand,
+#gevTimeHud,
+#status {
+  color: var(--gev-ui-text);
+  background: var(--gev-ui-surface);
+  border: 1px solid var(--gev-ui-border);
+  border-radius: 9px;
+  box-shadow: var(--gev-ui-shadow-tight);
+  backdrop-filter: blur(var(--gev-ui-blur)) saturate(115%);
+  -webkit-backdrop-filter: blur(var(--gev-ui-blur)) saturate(115%);
+}
+
+#brand {
+  letter-spacing: .12em;
+}
+
+#gevTimeHud {
+  color: var(--gev-ui-muted);
+}
+
+#status {
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 8px 11px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  letter-spacing: .07em;
+}
+
+.menuToggle {
+  border: 1px solid var(--gev-ui-border);
+  border-radius: 10px;
+  background: var(--gev-ui-surface);
+  box-shadow: var(--gev-ui-shadow-tight);
+  backdrop-filter: blur(var(--gev-ui-blur));
+  -webkit-backdrop-filter: blur(var(--gev-ui-blur));
+}
+
+.menuToggle span {
+  background: var(--gev-ui-text);
+}
+
+/* Desktop command surface: a compact floating control station on the left. */
+.commandPanel {
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: max(16px, var(--gev-ui-safe-left));
+  width: min(320px, calc(100vw - 32px));
+  max-height: min(76vh, 680px);
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--gev-ui-border);
+  border-radius: var(--gev-ui-radius);
+  background: var(--gev-ui-surface);
+  box-shadow: var(--gev-ui-shadow);
+  backdrop-filter: blur(var(--gev-ui-blur)) saturate(118%);
+  -webkit-backdrop-filter: blur(var(--gev-ui-blur)) saturate(118%);
+  transform: translate(-110%, -50%);
+  transition: transform var(--gev-ui-motion);
+}
+
+.commandPanel.open {
+  transform: translate(0, -50%);
+}
+
+.commandPanel::before {
+  left: 16px;
+  right: 16px;
+  background: linear-gradient(90deg, transparent, var(--gev-ui-accent), transparent);
+  opacity: .65;
+}
+
+.commandHeader {
+  border-bottom-color: var(--gev-ui-border);
+}
+
+.commandTitle {
+  color: var(--gev-ui-text);
+  font-size: 15px;
+}
+
+.commandSubtitle {
+  color: var(--gev-ui-muted);
+  font: 500 11px/1.3 'Rajdhani', sans-serif;
+  letter-spacing: .1em;
+}
+
+.controlStack {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.commandPanel .controlStack button {
+  min-width: 0;
+  min-height: 66px;
+  height: 66px;
+  border: 1px solid var(--gev-ui-border);
+  border-radius: 10px;
+  background: var(--gev-ui-surface-soft);
+  box-shadow: inset 0 1px 0 rgba(220, 240, 250, .06), 0 5px 18px rgba(0, 0, 0, .24);
+}
+
+.commandPanel .controlStack button::before {
+  opacity: .48;
+}
+
+.commandPanel .controlStack button:hover,
+.commandPanel .controlStack button.active {
+  border-color: var(--gev-ui-border-strong);
+  background: rgba(18, 45, 57, .88);
+}
+
+/* Selected-object inspection remains an independent, dismissible surface. */
+#targetPanel {
+  top: max(76px, calc(var(--gev-ui-safe-top) + 72px));
+  right: max(16px, var(--gev-ui-safe-right));
+  bottom: max(76px, calc(var(--gev-ui-safe-bottom) + 64px));
+  left: auto;
+  width: min(370px, calc(100vw - 32px));
+  max-height: calc(100vh - 152px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  border: 1px solid var(--gev-ui-border) !important;
+  border-radius: var(--gev-ui-radius);
+  background: var(--gev-ui-surface) !important;
+  color: var(--gev-ui-text);
+  backdrop-filter: blur(var(--gev-ui-blur)) saturate(115%);
+  -webkit-backdrop-filter: blur(var(--gev-ui-blur)) saturate(115%);
+  box-shadow: var(--gev-ui-shadow) !important;
+}
+
+#targetPanel .panelHeader {
+  min-height: 28px;
+  padding-bottom: 10px;
+  border-bottom-color: var(--gev-ui-border);
+  color: var(--gev-ui-accent);
+  font-size: 9px;
+}
+
+#targetPanel .targetIdentity {
+  padding: 12px 0 10px;
+}
+
+#targetPanel .targetType,
+#targetPanel .telemetryItem span,
+#targetPanel .targetDetailItem span {
+  color: var(--gev-ui-muted);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 10px;
+  letter-spacing: .1em;
+}
+
+#targetPanel .targetName {
+  color: var(--gev-ui-text);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 20px;
+  letter-spacing: .06em;
+}
+
+#targetPanel .telemetryGrid {
+  gap: 10px 12px;
+  padding: 12px 0;
+  border-color: var(--gev-ui-border);
+}
+
+#targetPanel .telemetryItem,
+#targetPanel .targetDetailItem {
+  display: grid;
+  gap: 3px;
+}
+
+#targetPanel .telemetryItem strong,
+#targetPanel .targetDetailItem strong {
+  color: var(--gev-ui-text);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  letter-spacing: .02em;
+}
+
+#targetPanel .targetDetailGrid {
+  gap: 9px 12px;
+  padding: 12px 0;
+}
+
+#targetPanel .targetActions {
+  gap: 8px;
+  padding-top: 10px;
+}
+
+#targetPanel .targetActions button {
+  min-height: 40px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+}
+
+/* Coordinate, visual and Ion panels share the same surface language. */
+.panel:not(#targetPanel) {
+  border-color: var(--gev-ui-border);
+  border-radius: var(--gev-ui-radius);
+  background: var(--gev-ui-surface);
+  box-shadow: var(--gev-ui-shadow);
+  backdrop-filter: blur(var(--gev-ui-blur)) saturate(115%);
+  -webkit-backdrop-filter: blur(var(--gev-ui-blur)) saturate(115%);
+}
+
+@media (max-width: 600px) {
+  .commandPanel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: min(74dvh, 620px);
+    padding: 16px max(16px, var(--gev-ui-safe-right))
+      max(18px, var(--gev-ui-safe-bottom))
+      max(16px, var(--gev-ui-safe-left));
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: var(--gev-ui-radius-large) var(--gev-ui-radius-large) 0 0;
+    transform: translateY(105%);
+    transition: transform var(--gev-ui-motion);
+  }
+
+  .commandPanel.open {
+    transform: translateY(0);
+  }
+
+  .controlStack {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .commandPanel .controlStack button {
+    min-height: 64px;
+    height: 64px;
+  }
+
+  #targetPanel {
+    top: max(72px, calc(var(--gev-ui-safe-top) + 64px));
+    right: 8px;
+    bottom: auto;
+    left: 8px;
+    width: auto;
+    max-height: min(52dvh, 420px);
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  #targetPanel .targetName {
+    font-size: 17px;
+  }
+
+  #targetPanel .telemetryGrid {
+    gap: 8px 10px;
+  }
+
+  #targetPanel .targetActions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #status {
+    bottom: max(14px, var(--gev-ui-safe-bottom));
+    max-width: min(62vw, 320px);
+  }
+
+  #gevTimeHud {
+    max-width: calc(100vw - 92px);
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 380px) {
+  .commandPanel { padding-inline: 12px; }
+  .controlStack { gap: 6px; }
+  #targetPanel .telemetryGrid,
+  #targetPanel .targetDetailGrid { grid-template-columns: minmax(0, 1fr); }
+}

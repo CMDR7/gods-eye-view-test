@@ -7,7 +7,8 @@ function yieldToRenderLoop() {
 }
 
 function getAircraftRenderBudget() {
-  const mobile = window.matchMedia?.('(pointer: coarse), (max-width: 600px)')?.matches;
+  const mobile = typeof window !== 'undefined'
+    && window.matchMedia?.('(pointer: coarse), (max-width: 600px)')?.matches;
   return mobile ? MOBILE_AIRCRAFT_RENDER_COUNT : MAX_AIRCRAFT_RENDER_COUNT;
 }
 
