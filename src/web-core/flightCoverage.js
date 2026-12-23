@@ -26,7 +26,8 @@ function isValidCoordinate(point) {
 }
 
 function isMobileViewport() {
-  return window.matchMedia?.('(pointer: coarse), (max-width: 600px)')?.matches === true;
+  return typeof window !== 'undefined'
+    && window.matchMedia?.('(pointer: coarse), (max-width: 600px)')?.matches === true;
 }
 
 export function distanceNm(first, second) {
