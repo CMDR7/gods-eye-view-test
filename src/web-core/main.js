@@ -1,8 +1,8 @@
 import * as Cesium from 'cesium';
 import * as satellite from 'satellite.js';
 import { destroyScopeMask, installScopeMask } from '../scopeMask.js';
-import { createOsmImagery } from '../maps/imagery.js';
-import { applyStoredIonToken, clearIonToken, getIonTokenStatus, saveIonToken } from './ionToken.js';
+import { createEnglishIonImagery, createOsmImagery } from '../maps/imagery.js';
+import { applyStoredIonToken, clearIonToken, getIonTokenStatus, getStoredIonToken, saveIonToken } from './ionToken.js';
 import { fetchAircraftSnapshot } from './aircraftProvider.js';
 import { getAircraftApertureCoverage } from './flightCoverage.js';
 import { attachAircraftMotion } from './aircraftMotion.js';
@@ -29,6 +29,9 @@ const state = {
   timers: new Map(),
   aircraftRequestSequence: new Map(),
   ionTerrainEnabled: false,
+  baseImageryLayer: null,
+  englishMapEnabled: false,
+  imageryRequestSequence: 0,
   commandPanelOpen: false,
   selectedEntity: null,
   selectedLayerId: null,
@@ -525,6 +528,62 @@ function addCoordinateNavigation() {
   $('coordinateMyLocation')?.addEventListener('click', () => { if (!navigator.geolocation) { setStatus('LOCATION API UNAVAILABLE', 'warn'); return; } navigator.geolocation.getCurrentPosition((position) => { $('coordinateLat').value = position.coords.latitude.toFixed(6); $('coordinateLon').value = position.coords.longitude.toFixed(6); setStatus('CURRENT LOCATION ACQUIRED', 'ok'); }, () => setStatus('CURRENT LOCATION UNAVAILABLE', 'warn'), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }); });
   $('coordinateCopy')?.addEventListener('click', () => { const value = `${$('coordinateLat').value}, ${$('coordinateLon').value}`; navigator.clipboard?.writeText(value).then(() => setStatus('COORDINATES COPIED', 'ok')).catch(() => setStatus('CLIPBOARD UNAVAILABLE', 'warn')); });
 }
+async function toggleEnglishMap() {
+  const button = $('englishMap');
+  const viewer = state.viewer;
+  if (!viewer || viewer.isDestroyed()) return;
+
+  if (state.englishMapEnabled) {
+    const request = ++state.imageryRequestSequence;
+    const fallbackLayer = viewer.imageryLayers.addImageryProvider(createOsmImagery());
+    const previousLayer = state.baseImageryLayer;
+    state.baseImageryLayer = fallbackLayer;
+    state.englishMapEnabled = false;
+    button?.classList.remove('active');
+    button?.setAttribute('aria-pressed', 'false');
+    if (previousLayer) viewer.imageryLayers.remove(previousLayer, true);
+    setStatus('BASE MAP RESTORED // OPENSTREETMAP', 'ok');
+    viewer.scene.requestRender();
+    return;
+  }
+
+  const token = getStoredIonToken();
+  if (!token) {
+    setStatus('ENGLISH MAP REQUIRES CESIUM ION TOKEN // OPEN CESIUM ION SETTINGS', 'warn');
+    $('ionSettings')?.click();
+    return;
+  }
+
+  const request = ++state.imageryRequestSequence;
+  if (button) button.disabled = true;
+  setStatus('LOADING ENGLISH MAP // CESIUM ION', 'info');
+  try {
+    const provider = await createEnglishIonImagery(token);
+    if (
+      request !== state.imageryRequestSequence
+      || viewer.isDestroyed()
+    ) return;
+
+    const nextLayer = viewer.imageryLayers.addImageryProvider(provider);
+    const previousLayer = state.baseImageryLayer;
+    state.baseImageryLayer = nextLayer;
+    state.englishMapEnabled = true;
+    button?.classList.add('active');
+    button?.setAttribute('aria-pressed', 'true');
+    if (previousLayer) viewer.imageryLayers.remove(previousLayer, true);
+    viewer.scene.requestRender();
+    setStatus('ENGLISH MAP ONLINE // CESIUM ION', 'ok');
+  } catch (error) {
+    console.warn('[GEV] English imagery unavailable; retaining current basemap', error);
+    const detail = String(error?.message || error || 'imagery unavailable')
+      .replace(/\\s+/g, ' ')
+      .slice(0, 64);
+    setStatus(`ENGLISH MAP UNAVAILABLE // ${detail}`, 'warn');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 function addLayerControls() {
   const definitions = [
     ['earthquakes', 'EARTHQUAKES', Cesium.Color.YELLOW, loadEarthquakes, REFRESH_MS],
@@ -551,14 +610,14 @@ async function initialize() {
   viewer.scene.__gevWebCoreLayers = state.layers;
   viewer.scene.globe.depthTestAgainstTerrain = false;
   viewer.scene.requestRenderMode = false;
-  viewer.imageryLayers.addImageryProvider(createOsmImagery());
+  state.baseImageryLayer = viewer.imageryLayers.addImageryProvider(createOsmImagery());
   viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(10, 50, 3_500_000), orientation: { heading: 0, pitch: Cesium.Math.toRadians(-60), roll: 0 } });
   installScopeMask(viewer);
   window.addEventListener('pagehide', destroyScopeMask);
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) installScopeMask(viewer);
   });
-  addLayerControls(); installAircraftCoverageRefresh(viewer); addTargetInteraction(); addCoordinateNavigation();
+  $('englishMap')?.addEventListener('click', toggleEnglishMap);\n  addLayerControls(); installAircraftCoverageRefresh(viewer); addTargetInteraction(); addCoordinateNavigation();
   $('targetFly')?.addEventListener('click', flyToSelectedTarget); $('targetTrack')?.addEventListener('click', toggleTargetTracking); $('targetClear')?.addEventListener('click', clearSelectedTarget); $('menuToggle')?.addEventListener('click', () => toggleCommandPanel()); $('commandClose')?.addEventListener('click', () => toggleCommandPanel(false)); $('commandBackdrop')?.addEventListener('click', () => toggleCommandPanel(false));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') toggleCommandPanel(false); });
   document.addEventListener('click', (event) => { const panel = $('commandPanel'); if (state.commandPanelOpen && panel && !panel.contains(event.target) && event.target !== $('menuToggle')) toggleCommandPanel(false); });
