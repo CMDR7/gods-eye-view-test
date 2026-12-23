@@ -616,7 +616,8 @@ async function initialize() {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) installScopeMask(viewer);
   });
-  $('englishMap')?.addEventListener('click', toggleEnglishMap);\n  addLayerControls(); installAircraftCoverageRefresh(viewer); addTargetInteraction(); addCoordinateNavigation();
+  $('englishMap')?.addEventListener('click', toggleEnglishMap);
+  addLayerControls(); installAircraftCoverageRefresh(viewer); addTargetInteraction(); addCoordinateNavigation();
   $('targetFly')?.addEventListener('click', flyToSelectedTarget); $('targetTrack')?.addEventListener('click', toggleTargetTracking); $('targetClear')?.addEventListener('click', clearSelectedTarget); $('menuToggle')?.addEventListener('click', () => toggleCommandPanel()); $('commandClose')?.addEventListener('click', () => toggleCommandPanel(false)); $('commandBackdrop')?.addEventListener('click', () => toggleCommandPanel(false));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') toggleCommandPanel(false); });
   document.addEventListener('click', (event) => { const panel = $('commandPanel'); if (state.commandPanelOpen && panel && !panel.contains(event.target) && event.target !== $('menuToggle')) toggleCommandPanel(false); });
