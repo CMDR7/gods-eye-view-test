@@ -68,14 +68,14 @@ async function createBingIonImagery(style, accessToken, providerOptions = {}) {
 
 
 /**
- * English-first Bing Aerial with Labels served through the existing Cesium ion
+ * English-culture Bing Road imagery served through the existing Cesium ion
  * account. This is an optional imagery mode; callers must retain a fallback.
  */
 export function createEnglishIonImagery(accessToken) {
   accessToken = String(accessToken || '').trim();
   if (!accessToken) throw new Error('English map imagery requires a Cesium ion token');
   return createBingIonImagery(
-    Cesium.IonWorldImageryStyle.AERIAL_WITH_LABELS,
+    Cesium.IonWorldImageryStyle.ROAD,
     accessToken,
     { culture: 'en-US' },
   );
