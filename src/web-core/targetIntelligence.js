@@ -182,18 +182,9 @@ async function enrichTarget(targetKey) {
   const id = idParts.join(':');
   const serial = ++requestSerial;
 
-  if (type === 'EARTHQUAKE') {
-    const eq = earthquakeDetails();
-    renderDetails([
-      { label: 'MAGNITUDE', value: eq.magnitude },
-      { label: 'DEPTH', value: eq.depth },
-      { label: 'EVENT ID', value: eq.eventId },
-      { label: 'LOCATION', value: eq.location },
-      { label: 'UPDATED', value: eq.updated },
-      { label: 'SOURCE', value: eq.source },
-    ]);
-    return;
-  }
+  // Earthquake details are populated synchronously from the USGS feature in main.js.
+  // Do not re-render this panel from DOM text: that would overwrite the expanded event fields.
+  if (type === 'EARTHQUAKE') return;
 
   renderDetails([{ label: 'INTELLIGENCE', value: 'LOADING…' }]);
   try {
