@@ -275,12 +275,14 @@
   }
 
   #targetPanel {
-    top: max(72px, calc(var(--gev-ui-safe-top) + 64px));
+    /* Keep the inspection surface below the passive status readout. The HUD
+       remains in its existing stacking context; no application state changes. */
+    top: max(145px, calc(var(--gev-ui-safe-top) + 135px));
     right: 8px;
     bottom: auto;
     left: 8px;
     width: auto;
-    max-height: min(52dvh, 420px);
+    max-height: min(48dvh, 380px);
     padding: 14px;
     border-radius: 16px;
   }
