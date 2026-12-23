@@ -486,7 +486,7 @@ function updateTargetPanel(entity) {
       ['SIGNIFICANCE / TSUNAMI', `${meta.significance ?? '—'} / ${meta.tsunami ? 'YES' : 'NO'}`],
     ]);
   } else setDetails([]);
-  $('targetPanel').hidden = false; $('targetTrack').textContent = state.viewer.trackedEntity === entity ? 'UNTRACK' : 'TRACK';
+  const eventLink = $('targetEventLink');\n  if (eventLink) { eventLink.hidden = meta.type !== 'EARTHQUAKE' || !meta.eventUrl; if (!eventLink.hidden) eventLink.href = meta.eventUrl; }\n  $('targetPanel').hidden = false; $('targetTrack').textContent = state.viewer.trackedEntity === entity ? 'UNTRACK' : 'TRACK';
 }
 function clearSelectedTarget() {
   const previous = state.selectedEntity;
