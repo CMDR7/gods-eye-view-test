@@ -197,7 +197,12 @@ async function loadEarthquakes() {
     const place = feature.properties?.place ?? 'UNKNOWN LOCATION';
     addPoint(layer, lon, lat, 0, `M${mag.toFixed(1)} ${place}`.trim(), color, Math.min(14, 4 + mag * 1.4), {
       type: 'EARTHQUAKE', name: place, id: feature.id || 'USGS EVENT', source: 'USGS', updated,
-      magnitude: mag, depth: Number.isFinite(Number(depth)) ? Number(depth) : 0, altitude: 0,\n      eventTime: feature.properties?.time ?? null, eventUpdated: feature.properties?.updated ?? null,\n      status: feature.properties?.status || '—', tsunami: Number(feature.properties?.tsunami || 0),\n      felt: feature.properties?.felt ?? null, significance: feature.properties?.sig ?? null,\n      eventType: feature.properties?.type || '—', magnitudeType: feature.properties?.magType || '—',\n      eventUrl: feature.properties?.url || null,
+      magnitude: mag, depth: Number.isFinite(Number(depth)) ? Number(depth) : 0, altitude: 0,
+      eventTime: feature.properties?.time ?? null, eventUpdated: feature.properties?.updated ?? null,
+      status: feature.properties?.status || '—', tsunami: Number(feature.properties?.tsunami || 0),
+      felt: feature.properties?.felt ?? null, significance: feature.properties?.sig ?? null,
+      eventType: feature.properties?.type || '—', magnitudeType: feature.properties?.magType || '—',
+      eventUrl: feature.properties?.url || null,
     });
   }
   return feed.metadata?.count ?? layer.dataSource.entities.values.length;
@@ -486,7 +491,9 @@ function updateTargetPanel(entity) {
       ['SIGNIFICANCE / TSUNAMI', `${meta.significance ?? '—'} / ${meta.tsunami ? 'YES' : 'NO'}`],
     ]);
   } else setDetails([]);
-  const eventLink = $('targetEventLink');\n  if (eventLink) { eventLink.hidden = meta.type !== 'EARTHQUAKE' || !meta.eventUrl; if (!eventLink.hidden) eventLink.href = meta.eventUrl; }\n  $('targetPanel').hidden = false; $('targetTrack').textContent = state.viewer.trackedEntity === entity ? 'UNTRACK' : 'TRACK';
+  const eventLink = $('targetEventLink');
+  if (eventLink) { eventLink.hidden = meta.type !== 'EARTHQUAKE' || !meta.eventUrl; if (!eventLink.hidden) eventLink.href = meta.eventUrl; }
+  $('targetPanel').hidden = false; $('targetTrack').textContent = state.viewer.trackedEntity === entity ? 'UNTRACK' : 'TRACK';
 }
 function clearSelectedTarget() {
   const previous = state.selectedEntity;
