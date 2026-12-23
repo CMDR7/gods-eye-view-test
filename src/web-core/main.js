@@ -9,6 +9,7 @@ import { attachAircraftMotion } from './aircraftMotion.js';
 import { renderAircraftInBatches } from './aircraftRenderQueue.js';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 import './style.css';
+import './immersive-ui.css';
 
 const REFRESH_MS = 60_000;
 const SATELLITE_REFRESH_MS = 2 * 60 * 60 * 1000;
