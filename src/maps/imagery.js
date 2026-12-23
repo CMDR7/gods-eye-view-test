@@ -34,7 +34,7 @@ export function createIonImagery(style, accessToken) {
   return Cesium.IonImageryProvider.fromAssetId(style, { accessToken });
 }
 
-async function createBingIonImagery(style, accessToken) {
+async function createBingIonImagery(style, accessToken, providerOptions = {}) {
   const endpoint = await new Cesium.Resource({
     url: `https://api.cesium.com/v1/assets/${style}/endpoint`,
     queryParameters: { access_token: accessToken },
@@ -52,6 +52,7 @@ async function createBingIonImagery(style, accessToken) {
   const { url, ...options } = endpoint.options;
   const provider = await Cesium.BingMapsImageryProvider.fromUrl(url, {
     ...options,
+    ...providerOptions,
     tileProtocol: 'https',
   });
   const ionCredits = (endpoint.attributions ?? []).map(
@@ -63,4 +64,19 @@ async function createBingIonImagery(style, accessToken) {
     ...(getTileCredits(x, y, level) ?? []),
   ];
   return provider;
+}
+
+
+/**
+ * English-culture Bing Road imagery served through the existing Cesium ion
+ * account. This is an optional imagery mode; callers must retain a fallback.
+ */
+export function createEnglishIonImagery(accessToken) {
+  accessToken = String(accessToken || '').trim();
+  if (!accessToken) throw new Error('English map imagery requires a Cesium ion token');
+  return createBingIonImagery(
+    Cesium.IonWorldImageryStyle.ROAD,
+    accessToken,
+    { culture: 'en-US' },
+  );
 }
