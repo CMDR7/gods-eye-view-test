@@ -1,0 +1,42 @@
+/* GEV PRESENTATION FOUNDATION // shared visual tokens and accessible states
+ * Presentation-only: no application state, data, or Cesium behavior.
+ */
+:root {
+  color-scheme: dark;
+  --gev-ui-bg: #070b10;
+  --gev-ui-surface: rgba(8, 14, 21, .88);
+  --gev-ui-surface-raised: rgba(13, 22, 31, .94);
+  --gev-ui-surface-soft: rgba(18, 30, 41, .72);
+  --gev-ui-border: rgba(165, 190, 208, .18);
+  --gev-ui-border-strong: rgba(98, 205, 230, .58);
+  --gev-ui-accent: #62cde6;
+  --gev-ui-accent-soft: rgba(98, 205, 230, .14);
+  --gev-ui-text: #e7eef3;
+  --gev-ui-muted: #91a1ae;
+  --gev-ui-dim: #647583;
+  --gev-ui-shadow: 0 18px 48px rgba(0, 0, 0, .38);
+  --gev-ui-shadow-tight: 0 8px 24px rgba(0, 0, 0, .30);
+  --gev-ui-blur: 16px;
+  --gev-ui-radius: 12px;
+  --gev-ui-radius-large: 18px;
+  --gev-ui-motion: 240ms cubic-bezier(.2, .75, .25, 1);
+  --gev-ui-safe-top: env(safe-area-inset-top, 0px);
+  --gev-ui-safe-right: env(safe-area-inset-right, 0px);
+  --gev-ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gev-ui-safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Consistent keyboard focus without changing control semantics. */
+:where(
+  #menuToggle, #commandPanel, #targetPanel, .panel,
+  .commandPanel button, #targetPanel button, .panel button
+):focus-visible,
+:where(.commandPanel, #targetPanel, .panel) :where(button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gev-ui-accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(98, 205, 230, .14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --gev-ui-motion: 1ms linear; }
+}
