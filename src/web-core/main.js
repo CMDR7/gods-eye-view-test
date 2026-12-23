@@ -512,12 +512,37 @@ function selectTarget(entity) {
   applySelectedVisual(entity); state.viewer.selectedEntity = undefined; updateTargetPanel(entity);
   setStatus(`TARGET SELECTED // ${entity.gevMeta.type}`, 'ok'); state.viewer.scene.requestRender();
 }
+function resolvePickedEntity(picked) {
+  if (!Cesium.defined(picked)) return undefined;
+  const candidates = [
+    picked.id,
+    picked.primitive?.id,
+    picked.id?.id,
+    picked.primitive?.id?.id,
+  ];
+  for (const candidate of candidates) {
+    if (candidate instanceof Cesium.Entity && candidate.gevMeta) return candidate;
+    if (typeof candidate === 'string') {
+      for (const layer of state.layers.values()) {
+        const entity = layer.dataSource.entities.getById(candidate);
+        if (entity?.gevMeta) return entity;
+      }
+    }
+  }
+  return undefined;
+}
 function pickEntity(windowPosition, directTarget) {
   if (directTarget?.gevMeta) return directTarget;
-  const picked = state.viewer.scene.pick(windowPosition);
-  if (!Cesium.defined(picked)) return undefined;
-  const id = Cesium.defaultValue(picked.id, picked.primitive?.id);
-  return id instanceof Cesium.Entity && id.gevMeta ? id : undefined;
+  if (!windowPosition || !state.viewer) return undefined;
+  const scene = state.viewer.scene;
+  // Drill through overlapping Cesium primitives so a marker remains selectable
+  // even when another rendered object is visually above it at the same pixel.
+  const picks = scene.drillPick(windowPosition, 12) || [];
+  for (const picked of picks) {
+    const entity = resolvePickedEntity(picked);
+    if (entity) return entity;
+  }
+  return resolvePickedEntity(scene.pick(windowPosition));
 }
 function addTargetInteraction() {
   state.viewer.screenSpaceEventHandler.setInputAction((movement) => { const entity = pickEntity(movement.position, movement.__gevTarget); if (entity) selectTarget(entity); else clearSelectedTarget(); }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
