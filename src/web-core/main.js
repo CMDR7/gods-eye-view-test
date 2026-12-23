@@ -628,7 +628,7 @@ async function initialize() {
       if (terrainPromise) { const terrainProvider = await Promise.race([terrainPromise, new Promise((_, reject) => setTimeout(() => reject(new Error('ION TERRAIN TIMEOUT')), ION_TERRAIN_TIMEOUT_MS))]); viewer.terrainProvider = terrainProvider; state.ionTerrainEnabled = true; setStatus('WORLD TERRAIN ONLINE // CESIUM ION', 'ok'); }
     } else setStatus('WEB CORE READY // ION TOKEN NOT CONFIGURED', 'warn');
   } catch (error) { console.warn('[GEV] Ion terrain unavailable', error); setStatus('ION TERRAIN ERROR // 403 ACCESS DENIED', 'warn'); }
-  $('ionSave')?.addEventListener('click', () => { try { saveIonToken($('ionToken').value, $('ionPersist')?.checked !== false); setStatus('ION TOKEN SAVED // RELOADING TERRAIN', 'ok'); location.reload(); } catch (error) { setStatus(`ION TOKEN ERROR // ${error.message}`, 'warn'); } });
+  $('ionConnect')?.addEventListener('click', () => { try { saveIonToken($('ionToken')?.value || '', $('ionRemember')?.checked !== false); $('ionState').textContent = 'ION TOKEN SAVED // RELOADING'; setStatus('ION TOKEN SAVED // RELOADING', 'ok'); location.reload(); } catch (error) { $('ionState').textContent = `ION TOKEN ERROR // ${error.message}`; setStatus(`ION TOKEN ERROR // ${error.message}`, 'warn'); } });
   $('ionClear')?.addEventListener('click', () => { clearIonToken(); setStatus('ION TOKEN CLEARED // RELOADING', 'ok'); location.reload(); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true }); else initialize();
