@@ -283,3 +283,39 @@
   #targetPanel .telemetryGrid,
   #targetPanel .targetDetailGrid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* MOBILE REFINEMENT // denser controls and lighter glass surface */
+.commandPanel {
+  background: rgba(8, 14, 21, .74);
+  backdrop-filter: blur(19px) saturate(122%);
+  -webkit-backdrop-filter: blur(19px) saturate(122%);
+}
+
+.commandPanel .controlStack button {
+  min-height: 56px;
+  height: 56px;
+  padding: 5px;
+}
+
+.commandPanel .controlStack .gevGlyph {
+  width: 30px;
+  height: 30px;
+}
+
+@media (max-width: 600px) {
+  .commandPanel {
+    padding-top: 13px;
+    padding-right: max(14px, var(--gev-ui-safe-right));
+    padding-bottom: max(14px, var(--gev-ui-safe-bottom));
+    padding-left: max(14px, var(--gev-ui-safe-left));
+  }
+
+  .commandPanel .controlStack {
+    gap: 7px;
+  }
+
+  .commandPanel .controlStack button {
+    min-height: 54px;
+    height: 54px;
+  }
+}
