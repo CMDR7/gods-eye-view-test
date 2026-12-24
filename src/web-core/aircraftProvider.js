@@ -9,6 +9,7 @@ const MOBILE_NORMALIZATION_LIMIT = 60;
 const RELAY_REQUEST_TIMEOUT_MS = 10000;
 
 function finiteNumber(value) {
+  if (value === null || value === undefined || value === '') return null;
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : null;
 }
