@@ -6,7 +6,7 @@ const FEET_PER_MIN_TO_MPS = FEET_TO_METERS / 60;
 const EARTH_RADIUS_KM = 6371;
 const NM_TO_KM = 1.852;
 const MOBILE_NORMALIZATION_LIMIT = 60;
-const RELAY_REQUEST_TIMEOUT_MS = 10000;
+export const RELAY_REQUEST_TIMEOUT_MS = 12000;
 
 function finiteNumber(value) {
   if (value === null || value === undefined || value === '') return null;
