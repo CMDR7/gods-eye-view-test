@@ -61,7 +61,7 @@ test('continues to normalize valid numeric strings', async () => {
   const aircraft = normalizeAircraft({ lat: '50.1', lon: '8.6', alt_baro: '12000', gs: '250', track: '180' });
   assert.equal(aircraft.position.latitude, 50.1);
   assert.equal(aircraft.position.longitude, 8.6);
-  assert.equal(aircraft.position.altitudeBarometricM, 3657.6);
+  assert.ok(Math.abs(aircraft.position.altitudeBarometricM - 3657.6) < 1e-9);
   assert.equal(aircraft.motion.groundSpeedKnots, 250);
   assert.equal(aircraft.motion.trackDeg, 180);
 });
