@@ -18,6 +18,27 @@ function json(data, status = 200, extra = {}) { return new Response(JSON.stringi
 function finiteNumber(value) { if (value === null || value === undefined || value === '') return null; const number = Number(value); return Number.isFinite(number) ? number : null; }
 function clampRadius(value) { const number = finiteNumber(value); if (number === null) return DEFAULT_RADIUS_NM; return Math.min(MAX_RADIUS_NM, Math.max(1, number)); }
 function validCoordinate(value, min, max) { const number = finiteNumber(value); return number !== null && number >= min && number <= max ? number : null; }
+function distanceNm(lat1, lon1, lat2, lon2) {
+  const radians = (value) => value * Math.PI / 180;
+  const phi1 = radians(lat1);
+  const phi2 = radians(lat2);
+  const deltaPhi = radians(lat2 - lat1);
+  const deltaLambda = radians(lon2 - lon1);
+  const a = Math.sin(deltaPhi / 2) ** 2
+    + Math.cos(phi1) * Math.cos(phi2) * Math.sin(deltaLambda / 2) ** 2;
+  const centralAngle = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  return (6371 / 1.852) * centralAngle;
+}
+export function filterAircraftByRadius(records, latitude, longitude, radiusNm) {
+  if (!Array.isArray(records)) return [];
+  return records.filter((record) => {
+    const lat = finiteNumber(record?.lat);
+    const lon = finiteNumber(record?.lon);
+    return lat !== null && lat >= -90 && lat <= 90
+      && lon !== null && lon >= -180 && lon <= 180
+      && distanceNm(latitude, longitude, lat, lon) <= radiusNm;
+  });
+}
 function clampClientLimit(value) { const number = finiteNumber(value); if (number === null) return null; return Math.min(MAX_CLIENT_AIRCRAFT, Math.max(1, Math.floor(number))); }
 function limitPayloadAircraft(payload, limit) {
   if (limit === null || !Array.isArray(payload?.ac) || payload.ac.length <= limit) return payload;
@@ -41,14 +62,19 @@ async function fetchJson(url, source) {
     return { ok: false, source, status: 502, error: error?.name === 'AbortError' ? `${source} upstream timeout` : `${source} ${error?.message || 'request failed'}` };
   } finally { clearTimeout(timeout); }
 }
-async function fetchFirstSuccessful(sources) {
+export async function fetchFirstSuccessful(sources) {
   const diagnostics = [];
+  let emptySuccess = null;
   for (const source of sources) {
     const result = await fetchJson(source.point(source.lat, source.lon, source.radius), source.name);
     diagnostics.push({ source: result.source, status: result.status, ok: result.ok, ...(result.error ? { error: result.error } : {}) });
-    if (result.ok && Array.isArray(result.payload?.ac)) return { ...result, diagnostics };
+    if (!result.ok || !Array.isArray(result.payload?.ac)) continue;
+    if (result.payload.ac.length > 0) return { ...result, diagnostics };
+    if (!emptySuccess) emptySuccess = result;
   }
-  return { ok: false, diagnostics };
+  return emptySuccess
+    ? { ...emptySuccess, diagnostics }
+    : { ok: false, diagnostics };
 }
 async function handleAircraft(url) {
   const latitude = validCoordinate(url.searchParams.get('lat'), -90, 90);
@@ -60,7 +86,11 @@ async function handleAircraft(url) {
   if (mode === 'military') {
     const result = await fetchJson('https://opendata.adsb.fi/api/v2/mil', 'ADSB.FI // MILITARY');
     if (!result.ok) return json({ error: 'military aircraft upstream failed', source: result.source, upstreamStatus: result.status, diagnostics: [{ source: result.source, status: result.status, error: result.error }] }, result.status || 502);
-    return json({ ...limitPayloadAircraft(result.payload, clientLimit), provider: result.source, classification: 'military', queriedAt: new Date().toISOString(), diagnostics: [{ source: result.source, status: result.status, ok: true }] }, 200, { 'X-Flight-Source': result.source, 'X-Flight-Coverage': `${radius}nm focal-point coverage` });
+    const geographicallyFiltered = {
+      ...result.payload,
+      ac: filterAircraftByRadius(result.payload?.ac, latitude, longitude, radius),
+    };
+    return json({ ...limitPayloadAircraft(geographicallyFiltered, clientLimit), provider: result.source, classification: 'military', queriedAt: new Date().toISOString(), diagnostics: [{ source: result.source, status: result.status, ok: true }] }, 200, { 'X-Flight-Source': result.source, 'X-Flight-Coverage': `${radius}nm focal-point coverage` });
   }
   if (mode !== 'civilian') return json({ error: 'invalid aircraft mode; expected civilian or military', source: 'relay' }, 400);
   const sources = SOURCES.map((source) => ({ ...source, lat: latitude, lon: longitude, radius }));
