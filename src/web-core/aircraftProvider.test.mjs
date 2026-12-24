@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   formatAircraftProviderErrors,
   shouldAcceptAircraftResult,
+  RELAY_REQUEST_TIMEOUT_MS,
 } from './aircraftProvider.js';
 
 test('accepts an empty snapshot from the configured relay', () => {
@@ -64,4 +65,8 @@ test('continues to normalize valid numeric strings', async () => {
   assert.ok(Math.abs(aircraft.position.altitudeBarometricM - 3657.6) < 1e-9);
   assert.equal(aircraft.motion.groundSpeedKnots, 250);
   assert.equal(aircraft.motion.trackDeg, 180);
+});
+
+test('relay timeout covers the bounded three-provider Worker fallback budget', () => {
+  assert.equal(RELAY_REQUEST_TIMEOUT_MS, 12000);
 });
