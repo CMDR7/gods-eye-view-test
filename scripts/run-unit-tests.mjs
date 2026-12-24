@@ -24,14 +24,15 @@ export function assertNode24AllocationRuntime(version = process.versions.node) {
 /**
  * Directories this runner searches for `*.test.mjs`, in stable order.
  *
- * `server/` belongs here because provider modules own tests of their own: a
- * suite placed beside the module it covers must run, and CI's unit-test job runs
- * `npm test`, so a directory missing from this list is a suite that never runs
- * there. `unitTestRunner.test.mjs` asserts the list covers every `*.test.mjs`
+ * `server/` and `worker/` belong here because provider modules own tests of
+ * their own: a suite placed beside the module it covers must run, and CI's
+ * unit-test job runs `npm test`, so a directory missing from this list is a
+ * suite that never runs there. `unitTestRunner.test.mjs` asserts the list
+ * covers every `*.test.mjs`
  * outside dependencies, build output and dot-directories, so adding a tree
  * without adding it here fails.
  */
-export const UNIT_TEST_ROOTS = Object.freeze(['src', 'server']);
+export const UNIT_TEST_ROOTS = Object.freeze(['src', 'server', 'worker']);
 
 /** Discover repository unit tests in stable path order. */
 export function discoverUnitTestFiles(root = process.cwd()) {
