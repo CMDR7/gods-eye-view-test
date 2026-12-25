@@ -241,11 +241,23 @@ function allowFrameRequest(request) {
   return current.count <= FRAME_RATE_LIMIT;
 }
 
-async function handleFrame(cameraId) {
-  const match = /^fi-(c\d{7})$/i.exec(cameraId);
-  if (!match || !catalogSnapshot?.cameras.some((camera) => camera.id === cameraId.toLowerCase())) {
+async function handleFrame(cameraId, ctx) {
+  const match = /^fi-(c\\d{7})$/i.exec(cameraId);
+  if (!match) return json({ error: 'UNKNOWN CCTV CAMERA ID' }, 404);
+
+  let snapshot;
+  try {
+    ({ snapshot } = await getCatalogue(ctx));
+  } catch (error) {
+    return json({
+      error: 'CCTV CATALOGUE UNAVAILABLE',
+      detail: String(error?.message || error).slice(0, 120),
+    }, 503);
+  }
+  if (!snapshot.cameras.some((camera) => camera.id === cameraId.toLowerCase())) {
     return json({ error: 'UNKNOWN CCTV CAMERA ID' }, 404);
   }
+
   const presetId = match[1].toUpperCase();
   const imageUrl = new URL(`${presetId}.jpg`, FINTRAFFIC_IMAGE_ORIGIN);
   const controller = new AbortController();
@@ -257,7 +269,7 @@ async function handleFrame(cameraId) {
       signal: controller.signal,
     });
     if (upstream.status >= 300 && upstream.status < 400) return json({ error: 'CAMERA IMAGE REDIRECT REJECTED' }, 502);
-    if (!upstream.ok) return json({ error: `CAMERA IMAGE HTTP ${upstream.status}` }, upstream.status === 404 ? 404 : 502);
+    if (!upstream.ok) return json({ error: `CAMERA IMAGE HTTP ${upstream.status}`, }, upstream.status === 404 ? 404 : 502);
     const type = (upstream.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
     if (type !== 'image/jpeg') return json({ error: 'UNSUPPORTED CAMERA IMAGE TYPE' }, 502);
     const bytes = await readCapped(upstream, MAX_FRAME_BYTES);
