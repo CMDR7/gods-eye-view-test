@@ -150,3 +150,8 @@ export async function fetchCctvFrame(cameraId, { signal } = {}) {
   if (!total) throw new Error('EMPTY CCTV IMAGE PAYLOAD');
   return new Blob(chunks, { type });
 }
+
+
+export function hasCctvCamera(cameras, cameraId) {
+  return Boolean(cameraId && (cameras || []).some((camera) => camera?.id === cameraId));
+}

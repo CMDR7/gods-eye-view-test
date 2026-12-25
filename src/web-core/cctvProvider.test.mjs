@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupCctvCameras, normalizeCctvCamera, validateViewportBounds } from './cctvProvider.js';
+import { groupCctvCameras, hasCctvCamera, normalizeCctvCamera, validateViewportBounds } from './cctvProvider.js';
 
 test('normalizes valid camera metadata and preserves optional fields', () => {
   const camera = normalizeCctvCamera({
@@ -62,4 +62,16 @@ test('groups coincident presets into one true-coordinate marker while preserving
   assert.equal(groups[0].cameraCount, 2);
   assert.deepEqual(groups[0].cameras.map((camera) => camera.id), ['fi-c0450701', 'fi-c0450702']);
   assert.equal(groups[1].cameraCount, 1);
+});
+
+
+test('retains a selected preset when it appears after unrelated viewport camera records', () => {
+  const cameras = [
+    { id: 'fi-c0100101' },
+    { id: 'fi-c0200201' },
+    { id: 'fi-c0300301' },
+  ];
+  assert.equal(hasCctvCamera(cameras, 'fi-c0300301'), true);
+  assert.equal(hasCctvCamera(cameras, 'fi-missing01'), false);
+  assert.equal(hasCctvCamera(cameras, null), false);
 });
