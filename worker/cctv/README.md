@@ -1,0 +1,35 @@
+# GEV CCTV API Worker
+
+Dedicated Cloudflare Worker for the Web Core CCTV metadata-first contract.
+
+## Routes
+
+- `GET /api/cctv/health`
+- `GET /api/cctv/sources?west=&south=&east=&north=&limit=&cursor=`
+- `GET /api/cctv/frame/:id`
+
+Fintraffic / Digitraffic is the only provider in this first vertical slice. The Worker does not accept arbitrary upstream URLs. Camera IDs are provider-qualified (`fi-cxxxxxxxx`) and the frame URL is constructed server-side under the fixed HTTPS weathercam host.
+
+## Configuration
+
+Set the non-secret Worker variable `GEV_CCTV_ALLOWED_ORIGINS` to a comma-separated list of exact Web Core origins before deployment. Do not use `*`. Include the production Pages origin and any stable preview origin explicitly. Local development may use `http://localhost:4173` only in a local, non-production configuration.
+
+No API key or secret is required for the Fintraffic catalogue. The `Digitraffic-User` header identifies the consuming application.
+
+## Cache and quota behavior
+
+- No D1, KV, R2, Durable Object, Cron Trigger or scheduled job.
+- A per-isolate in-memory catalogue snapshot uses a 10-minute fresh window and a 30-minute stale-good window.
+- When a stale snapshot is available, the request returns it while a background refresh is attempted. A cold isolate fetches the provider catalogue synchronously.
+- This cache is intentionally a first implementation baseline, not a durable global cache. Cold isolates/colos can fetch independently. Benchmark request volume and Worker CPU before deciding whether D1 or another shared cache is justified.
+- Still images are fetched only on explicit frame requests. A small per-isolate frame-request throttle is best-effort, not a global rate limiter.
+- Frame responses are bounded to 5 MiB and 8 seconds; catalogue responses are bounded to 12 MiB and 12 seconds.
+- No image sweeps, video, HLS, or historical frame storage.
+
+## Local tests
+
+Run `node --test worker.test.mjs` from this directory. The repository Web Core CI also runs this suite.
+
+## Deployment gate
+
+This Worker is not deployed by this change. No deploy workflow is included. Provisioning, binding, production origin configuration and deployment require separate approval.

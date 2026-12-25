@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker, {
+  isInsideBounds,
+  normalizeFintrafficCatalogue,
+  resetCctvWorkerStateForTests,
+  validateBounds,
+} from './worker.js';
+
+function feature(stationId, coordinates, presets, extra = {}) {
+  return {
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates },
+    properties: {
+      id: stationId,
+      name: 'Test station',
+      municipality: 'Tampere',
+      collectionStatus: 'GATHERING',
+      presets,
+      ...extra,
+    },
+  };
+}
+
+test('normalizes only gathering stations and collecting, correctly-prefixed presets', () => {
+  const result = normalizeFintrafficCatalogue({
+    dataUpdatedTime: '2026-12-25T10:00:00Z',
+    features: [
+      feature('C04507', [23.7, 61.5, 120], [
+        { id: 'C0450701', inCollection: true, presentationName: 'Northbound' },
+        { id: 'C0450702', inCollection: false },
+        { id: 'C9999903', inCollection: true },
+      ]),
+      feature('C04508', [23.8, 61.6], [{ id: 'C0450801', inCollection: true }], { collectionStatus: 'REMOVED_TEMPORARILY' }),
+      feature('C04509', [23.8, 61.6], [{ id: 'C0450901', inCollection: true }], { collectionStatus: 'REMOVED' }),
+    ],
+  });
+  assert.equal(result.eligibleStations, 1);
+  assert.equal(result.cameras.length, 1);
+  assert.equal(result.cameras[0].id, 'fi-c0450701');
+  assert.equal(result.cameras[0].name, 'Northbound');
+  assert.equal(result.cameras[0].feedType, 'still-image');
+  assert.equal(result.cameras[0].frameAvailable, true);
+  assert.equal(result.cameras[0].attribution, 'Source: Fintraffic / digitraffic.fi — CC BY 4.0');
+});
+
+test('rejects invalid provider coordinates and malformed catalogue', () => {
+  const result = normalizeFintrafficCatalogue({
+    features: [
+      feature('C04507', [0, 0], [{ id: 'C0450701', inCollection: true }]),
+      feature('C04508', [23.7, 61.5], [{ id: 'C0450801', inCollection: true }], { collectionStatus: 'IDLE' }),
+    ],
+  });
+  assert.equal(result.cameras.length, 0);
+  assert.throws(() => normalizeFintrafficCatalogue({ features: null }));
+});
+
+test('validates bounding boxes and handles antimeridian crossing', () => {
+  const params = new URLSearchParams({ west: '170', south: '-10', east: '-170', north: '10' });
+  const bounds = validateBounds(params);
+  assert.equal(isInsideBounds({ lat: 0, lon: 179 }, bounds), true);
+  assert.equal(isInsideBounds({ lat: 0, lon: -179 }, bounds), true);
+  assert.equal(isInsideBounds({ lat: 0, lon: 0 }, bounds), false);
+  assert.throws(() => validateBounds(new URLSearchParams({ west: '0', south: '10', east: '1', north: '10' })));
+});
+
+test('health is metadata-only and CORS rejects unlisted origins', async () => {
+  resetCctvWorkerStateForTests();
+  const denied = await worker.fetch(new Request('https://cctv.example/api/cctv/health', {
+    headers: { Origin: 'https://attacker.example' },
+  }), { GEV_CCTV_ALLOWED_ORIGINS: 'https://cmdr7.github.io' });
+  assert.equal(denied.status, 403);
+  const response = await worker.fetch(new Request('https://cctv.example/api/cctv/health', {
+    headers: { Origin: 'https://cmdr7.github.io' },
+  }), { GEV_CCTV_ALLOWED_ORIGINS: 'https://cmdr7.github.io' });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).catalogueLoaded, false);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://cmdr7.github.io');
+});
+
+test('frame route pins the provider host and rejects unrecognized IDs without fetching', async () => {
+  resetCctvWorkerStateForTests();
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error('unexpected network request'); };
+  try {
+    const response = await worker.fetch(new Request('https://cctv.example/api/cctv/frame/https%3A%2F%2Fevil.example%2Fimage.jpg'), {
+      GEV_CCTV_ALLOWED_ORIGINS: 'https://cmdr7.github.io',
+    });
+    assert.equal(response.status, 404);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('sources endpoint fetches and filters the live-provider contract', async () => {
+  resetCctvWorkerStateForTests();
+  const originalFetch = globalThis.fetch;
+  let requestedUrl = '';
+  globalThis.fetch = async (input, init) => {
+    requestedUrl = String(input);
+    assert.equal(init.redirect, 'manual');
+    assert.equal(init.headers['Digitraffic-User'], 'gods-eye-view');
+    return new Response(JSON.stringify({
+      dataUpdatedTime: '2026-12-25T10:00:00Z',
+      features: [feature('C04507', [23.7, 61.5, 120], [
+        { id: 'C0450701', inCollection: true, presentationName: 'Tampere North' },
+      ])],
+    }), { status: 200, headers: { 'Content-Type': 'application/geo+json' } });
+  };
+  try {
+    const response = await worker.fetch(new Request('https://cctv.example/api/cctv/sources?west=23&south=61&east=24&north=62&limit=250', {
+      headers: { Origin: 'https://cmdr7.github.io' },
+    }), { GEV_CCTV_ALLOWED_ORIGINS: 'https://cmdr7.github.io' });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.cameras.length, 1);
+    assert.equal(body.cameras[0].id, 'fi-c0450701');
+    assert.equal(body.nextCursor, null);
+    assert.match(requestedUrl, /^https:\/\/tie\.digitraffic\.fi\/api\/weathercam\/v1\/stations$/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    resetCctvWorkerStateForTests();
+  }
+});
