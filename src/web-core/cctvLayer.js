@@ -1,5 +1,5 @@
 import * as Cesium from 'cesium';
-import { fetchCctvCatalogue, fetchCctvFrame, groupCctvCameras } from './cctvProvider.js';
+import { fetchCctvCatalogue, fetchCctvFrame, groupCctvCameras, hasCctvCamera } from './cctvProvider.js';
 
 const VIEWPORT_DEBOUNCE_MS = 350;
 const MAX_MARKERS = 250;
@@ -41,7 +41,9 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
 
   function renderCameras(cameras) {
     const existing = new Set(entitiesById.keys());
-    for (const camera of groupCctvCameras(cameras.slice(0, MAX_MARKERS))) {
+    const groupedCameras = groupCctvCameras(cameras.slice(0, MAX_MARKERS));
+    const selectedCameraPresent = hasCctvCamera(cameras, selectedCameraId);
+    for (const camera of groupedCameras) {
       existing.delete(camera.id);
       let entity = entitiesById.get(camera.id);
       if (!entity) {
@@ -73,10 +75,6 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
       }
       const cameraViews = camera.cameras || [camera];
       const selectedView = cameraViews.find((view) => view.id === selectedCameraId) || cameraViews[0];
-      if (selectedCameraId && !cameraViews.some((view) => view.id === selectedCameraId)) {
-        clearSelection();
-        onSelectionInvalidated?.();
-      }
       entity.gevMeta = {
         layerId: 'cctv',
         type: 'CCTV',
@@ -93,8 +91,11 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
     for (const id of existing) {
       const entity = entitiesById.get(id);
       if (entity) dataSource.entities.remove(entity);
-      if (entity?.gevMeta?.cameras?.some((camera) => camera.id === selectedCameraId)) { clearSelection(); onSelectionInvalidated?.(); }
       entitiesById.delete(id);
+    }
+    if (selectedCameraId && !selectedCameraPresent) {
+      clearSelection();
+      onSelectionInvalidated?.();
     }
     viewer.scene.requestRender();
   }
