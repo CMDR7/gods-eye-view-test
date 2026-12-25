@@ -483,6 +483,8 @@ function updateTargetPanel(entity) {
     const camera = meta.camera || {};
     const cameraViews = Array.isArray(meta.cameras) ? meta.cameras : [camera];
     const viewSelect = $('cctvViewSelect');
+    const viewLabel = $('cctvViewLabel');
+    if (viewLabel) viewLabel.hidden = cameraViews.length < 2;
     if (viewSelect) {
       viewSelect.replaceChildren(...cameraViews.map((view) => {
         const option = document.createElement('option');
