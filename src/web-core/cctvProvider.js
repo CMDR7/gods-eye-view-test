@@ -1,10 +1,11 @@
 const DEFAULT_LIMIT = 250;
 const MAX_FRAME_BYTES = 5 * 1024 * 1024;
-const API_BASE = String(document.querySelector('meta[name="gev-cctv-api"]')?.content || '').trim().replace(/\/$/, '');
+const API_BASE = String(typeof document !== 'undefined' ? document.querySelector('meta[name="gev-cctv-api"]')?.content || '' : '').trim().replace(/\/$/, '');
 
 export function normalizeCctvCamera(raw) {
-  const lat = Number(raw?.lat);
-  const lon = Number(raw?.lon);
+  if (raw?.lat === null || raw?.lat === undefined || raw?.lat === '' || raw?.lon === null || raw?.lon === undefined || raw?.lon === '') return null;
+  const lat = Number(raw.lat);
+  const lon = Number(raw.lon);
   const id = typeof raw?.id === 'string' ? raw.id.trim() : '';
   if (!id || id.length > 180) return null;
   if (!Number.isFinite(lat) || lat < -90 || lat > 90) return null;
