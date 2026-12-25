@@ -307,9 +307,7 @@ export default {
     if (url.pathname === '/api/cctv/sources') {
       try {
         const { snapshot, stale } = await getCatalogue(ctx);
-        return handleSources(url, snapshot, stale).withHeaders
-          ? handleSources(url, snapshot, stale)
-          : addHeaders(handleSources(url, snapshot, stale), headers);
+        return addHeaders(handleSources(url, snapshot, stale), headers);
       } catch (error) {
         return json({ error: 'CCTV CATALOGUE UNAVAILABLE', detail: String(error?.message || error).slice(0, 120) }, 503, headers);
       }
