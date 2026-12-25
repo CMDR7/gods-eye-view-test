@@ -16,5 +16,5 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node --test src/scopeMask.test.mjs src/celestialRing.test.mjs src/web-core/flightCoverage.test.mjs src/web-core/aircraftRenderQueue.test.mjs src/web-core/aircraftProvider.test.mjs src/web-core/cctvProvider.test.mjs workers/aircraft-relay.test.mjs worker/cctv/worker.test.mjs
+      - run: node --test src/scopeMask.test.mjs src/celestialRing.test.mjs src/web-core/flightCoverage.test.mjs src/web-core/aircraftRenderQueue.test.mjs src/web-core/aircraftProvider.test.mjs src/web-core/cctvProvider.test.mjs src/web-core/targetIntelligencePolicy.test.mjs workers/aircraft-relay.test.mjs worker/cctv/worker.test.mjs
       - run: node scripts/web-core.mjs
