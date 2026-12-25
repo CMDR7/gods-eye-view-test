@@ -81,7 +81,7 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
         layerId: 'cctv',
         type: 'CCTV',
         name: camera.name,
-        id: camera.cameras?.[0]?.id || camera.id,
+        id: selectedView.id,
         source: camera.source,
         updated: camera.updatedAt || new Date().toISOString(),
         altitude: 0,
