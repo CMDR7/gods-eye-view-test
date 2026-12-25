@@ -24,6 +24,8 @@ test('rejects invalid IDs and out-of-range coordinates', () => {
   assert.equal(normalizeCctvCamera({ id: '', lat: 1, lon: 2 }), null);
   assert.equal(normalizeCctvCamera({ id: 'x', lat: 91, lon: 2 }), null);
   assert.equal(normalizeCctvCamera({ id: 'x', lat: 1, lon: 181 }), null);
+  assert.equal(normalizeCctvCamera({ id: 'x', lat: null, lon: 2 }), null);
+  assert.equal(normalizeCctvCamera({ id: 'x', lat: 1, lon: '' }), null);
 });
 
 test('does not advertise a frame for non-still feeds', () => {
