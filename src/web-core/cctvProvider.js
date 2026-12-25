@@ -107,9 +107,24 @@ export async function fetchCctvFrame(cameraId, { signal } = {}) {
   if (Number.isFinite(declaredLength) && declaredLength > MAX_FRAME_BYTES) {
     throw new Error('CCTV IMAGE EXCEEDS 5 MB LIMIT');
   }
-  const blob = await response.blob();
-  if (!blob.size || blob.size > MAX_FRAME_BYTES || blob.type && !['image/jpeg', 'image/png', 'image/webp'].includes(blob.type.toLowerCase())) {
-    throw new Error('INVALID CCTV IMAGE PAYLOAD');
+  if (!response.body?.getReader) throw new Error('CCTV IMAGE STREAM UNAVAILABLE');
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_FRAME_BYTES) {
+        await reader.cancel();
+        throw new Error('CCTV IMAGE EXCEEDS 5 MB LIMIT');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
   }
-  return blob;
+  if (!total) throw new Error('EMPTY CCTV IMAGE PAYLOAD');
+  return new Blob(chunks, { type });
 }
