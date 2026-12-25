@@ -63,7 +63,8 @@ function validIso(value) {
 
 export function normalizeFintrafficCatalogue(payload) {
   if (!Array.isArray(payload?.features)) throw new Error('FINTRAFFIC CATALOGUE IS NOT A GEOJSON FEATURE COLLECTION');
-  const cameras = [];
+  // Deduplicate while normalizing: avoid a second full-array Map pass.
+  const camerasById = new Map();
   let eligibleStations = 0;
   for (const feature of payload.features) {
     const properties = feature?.properties || {};
@@ -82,7 +83,7 @@ export function normalizeFintrafficCatalogue(payload) {
       if (!/^C\d{7}$/.test(presetId) || !presetId.startsWith(stationId)) continue;
       stationHasCamera = true;
       const presetName = cleanText(preset.presentationName || preset.name, 120);
-      cameras.push({
+      const camera = {
         id: `fi-${presetId.toLowerCase()}`,
         name: presetName || cleanText(properties.name, 120) || `Fintraffic camera ${presetId}`,
         lat,
@@ -97,13 +98,17 @@ export function normalizeFintrafficCatalogue(payload) {
         frameAvailable: true,
         updatedAt: validIso(payload.dataUpdatedTime),
         lastFrameAt: validIso(properties.dataUpdatedTime),
-      });
+      };
+      // Map#set preserves last-record-wins semantics for duplicate provider IDs.
+      camerasById.set(camera.id, camera);
     }
     if (stationHasCamera) eligibleStations += 1;
   }
-  const unique = new Map(cameras.map((camera) => [camera.id, camera]));
+  const cameras = [...camerasById.values()];
+  // IDs are ASCII provider identifiers; direct lexical comparison avoids locale collation.
+  cameras.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return {
-    cameras: [...unique.values()].sort((a, b) => a.id.localeCompare(b.id)),
+    cameras,
     eligibleStations,
     providerUpdatedAt: validIso(payload.dataUpdatedTime),
   };
