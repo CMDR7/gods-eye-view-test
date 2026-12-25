@@ -7,6 +7,7 @@ import { fetchAircraftSnapshot } from './aircraftProvider.js';
 import { getAircraftApertureCoverage } from './flightCoverage.js';
 import { attachAircraftMotion } from './aircraftMotion.js';
 import { renderAircraftInBatches } from './aircraftRenderQueue.js';
+import { createCctvLayer } from './cctvLayer.js';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 import './style.css';
 import './presentation-foundation.css';
@@ -35,6 +36,7 @@ const state = {
   commandPanelOpen: false,
   selectedEntity: null,
   selectedLayerId: null,
+  cctv: null,
 };
 
 applyStoredIonToken();
@@ -446,6 +448,7 @@ function focusHome() { state.viewer.camera.flyHome(1.2); }
 function formatNumber(value, digits = 1) { return Number.isFinite(Number(value)) ? Number(value).toLocaleString(undefined, { maximumFractionDigits: digits }) : '—'; }
 function formatCoordinate(value, positive, negative) { if (!Number.isFinite(Number(value))) return '—'; const numeric = Number(value); return `${Math.abs(numeric).toFixed(4)}° ${numeric >= 0 ? positive : negative}`; }
 function formatUpdated(value) { if (!value) return '—'; const date = new Date(value); if (Number.isNaN(date.getTime())) return '—'; return date.toLocaleTimeString([], { hour12: false }) + ' UTC'; }
+function formatUpdatedUtc(value) { if (!value) return '—'; const date = new Date(value); if (Number.isNaN(date.getTime())) return '—'; return date.toLocaleString([], { timeZone: 'UTC', hour12: false }) + ' UTC'; }
 function setTargetField(id, value) { const el = $(id); if (el) el.textContent = value ?? '—'; }
 function restoreSelectedVisual(entity) {
   if (!entity?.point || !entity.gevVisual) return;
@@ -467,7 +470,7 @@ function updateTargetPanel(entity) {
   const lat = cartographic ? Cesium.Math.toDegrees(cartographic.latitude) : Number.NaN;
   const altitude = Number.isFinite(Number(meta.altitude)) ? Number(meta.altitude) : cartographic?.height;
   setTargetField('targetType', meta.type === 'AIRCRAFT' ? `${meta.classification === 'military' ? 'MILITARY' : 'CIVILIAN'} AIRCRAFT` : meta.type || 'UNKNOWN'); setTargetField('targetName', meta.name || 'UNKNOWN'); setTargetField('targetId', meta.id || entity?.id || '—');
-  setTargetField('targetPosition', `${formatCoordinate(lat, 'N', 'S')} / ${formatCoordinate(lon, 'E', 'W')}`); setTargetField('targetAltitude', `${formatNumber(altitude, 0)} M`); setTargetField('targetSource', meta.source || '—'); setTargetField('targetUpdated', formatUpdated(meta.updated));
+  setTargetField('targetPosition', `${formatCoordinate(lat, 'N', 'S')} / ${formatCoordinate(lon, 'E', 'W')}`); setTargetField('targetAltitude', meta.type === 'CCTV' ? '—' : `${formatNumber(altitude, 0)} M`); setTargetField('targetSource', meta.source || '—'); setTargetField('targetUpdated', meta.type === 'CCTV' ? formatUpdatedUtc(meta.updated) : formatUpdated(meta.updated));
   const detail = $('targetDetail');
   const detailLabels = detail?.querySelectorAll('[data-detail-label]') || [];
   const detailValues = detail?.querySelectorAll('[data-detail-value]') || [];
@@ -476,7 +479,31 @@ function updateTargetPanel(entity) {
     detailLabels.forEach((node, index) => { node.textContent = items[index]?.[0] || 'DETAIL'; });
     detailValues.forEach((node, index) => { node.textContent = items[index]?.[1] ?? '—'; });
   };
-  if (meta.type === 'AIRCRAFT') setDetails([['CALLSIGN', meta.callsign || meta.name || '—']]);
+  if (meta.type === 'CCTV') {
+    const camera = meta.camera || {};
+    setDetails([
+      ['CITY', camera.city || '—'],
+      ['COUNTRY', camera.country || '—'],
+      ['DIRECTION', camera.direction || '—'],
+      ['STATUS', (camera.status || 'unknown').toUpperCase()],
+      ['FEED', (camera.feedType || 'unsupported').toUpperCase()],
+      ['LAST UPDATE', formatUpdatedUtc(camera.updatedAt)],
+      ['LAST FRAME', formatUpdatedUtc(camera.lastFrameAt)],
+      ['ATTRIBUTION', camera.attribution || camera.source || '—'],
+    ]);
+    const media = $('cctvMedia');
+    const loadButton = $('cctvLoadFrame');
+    const image = $('cctvFrame');
+    if (media) media.hidden = false;
+    if (loadButton) {
+      loadButton.hidden = !camera.frameAvailable;
+      loadButton.disabled = !camera.frameAvailable;
+      loadButton.textContent = 'LOAD STILL IMAGE';
+    }
+    if (image) { image.hidden = true; image.removeAttribute('src'); }
+    setTargetField('cctvMediaState', camera.frameAvailable ? 'NOT REQUESTED' : 'NO STILL AVAILABLE');
+    setTargetField('cctvAttribution', camera.attribution || camera.source || '');
+  } else if (meta.type === 'AIRCRAFT') setDetails([['CALLSIGN', meta.callsign || meta.name || '—']]);
   else if (meta.type === 'SATELLITE') setDetails([['NORAD', meta.norad || meta.id || '—']]);
   else if (meta.type === 'EARTHQUAKE') {
     const eventDate = (value) => value ? new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC' : '—';
@@ -493,10 +520,12 @@ function updateTargetPanel(entity) {
   } else setDetails([]);
   const eventLink = $('targetEventLink');
   if (eventLink) { eventLink.hidden = meta.type !== 'EARTHQUAKE' || !meta.eventUrl; if (!eventLink.hidden) eventLink.href = meta.eventUrl; }
+  if (meta.type !== 'CCTV' && $('cctvMedia')) $('cctvMedia').hidden = true;
   $('targetPanel').hidden = false; $('targetTrack').textContent = state.viewer.trackedEntity === entity ? 'UNTRACK' : 'TRACK';
 }
 function clearSelectedTarget() {
   const previous = state.selectedEntity;
+  state.cctv?.clearSelection();
   if (previous) restoreSelectedVisual(previous);
   if (state.viewer?.trackedEntity === previous) state.viewer.trackedEntity = undefined;
   state.selectedEntity = null; state.selectedLayerId = null;
@@ -509,6 +538,8 @@ function selectTarget(entity) {
   if (state.selectedEntity) restoreSelectedVisual(state.selectedEntity);
   if (state.viewer.trackedEntity) state.viewer.trackedEntity = undefined;
   state.selectedEntity = entity; state.selectedLayerId = entity.gevMeta.layerId || null;
+  if (entity.gevMeta.type === 'CCTV') state.cctv?.selectCamera(entity.gevMeta.camera);
+  else state.cctv?.clearSelection();
   applySelectedVisual(entity); state.viewer.selectedEntity = undefined; updateTargetPanel(entity);
   setStatus(`TARGET SELECTED // ${entity.gevMeta.type}`, 'ok'); state.viewer.scene.requestRender();
 }
@@ -650,6 +681,47 @@ function addLayerControls() {
       else clearLayer(id);
     });
   }
+  const cctv = addLayer('cctv', 'CCTV CAMERAS', Cesium.Color.fromCssColorString('#f0c66b'));
+  state.cctv = createCctvLayer({
+    viewer: state.viewer,
+    dataSource: cctv.dataSource,
+    onStatus: setStatus,
+    onSelectionInvalidated: clearSelectedTarget,
+  });
+  document.querySelector('[data-layer="cctv"]')?.addEventListener('click', () => {
+    const enabled = !cctv.enabled;
+    setLayerEnabled('cctv', enabled);
+    if (enabled) state.cctv.enable();
+    else {
+      const selectedCctv = state.selectedLayerId === 'cctv';
+      state.cctv.disable();
+      if (selectedCctv) clearSelectedTarget();
+    }
+    document.querySelector('[data-layer="cctv"]')?.setAttribute('aria-pressed', String(enabled));
+  });
+}
+function addCctvMediaControls() {
+  $('cctvLoadFrame')?.addEventListener('click', async () => {
+    const entity = state.selectedEntity;
+    const camera = entity?.gevMeta?.type === 'CCTV' ? entity.gevMeta.camera : null;
+    if (!camera || !camera.frameAvailable || !state.cctv?.isEnabled()) return;
+    const button = $('cctvLoadFrame');
+    const image = $('cctvFrame');
+    if (button) button.disabled = true;
+    setTargetField('cctvMediaState', 'LOADING…');
+    try {
+      const url = await state.cctv.loadSelectedFrame(camera.id);
+      if (!url || state.selectedEntity !== entity) return;
+      image.src = url;
+      image.hidden = false;
+      setTargetField('cctvMediaState', 'FRAME LOADED');
+    } catch (error) {
+      setTargetField('cctvMediaState', 'FRAME UNAVAILABLE');
+      console.warn('[GEV] CCTV still image unavailable', error);
+    } finally {
+      if (button) button.disabled = !camera.frameAvailable || !state.cctv?.isEnabled();
+    }
+  });
 }
 async function initialize() {
   const viewer = new Cesium.Viewer('globe', { animation: false, timeline: false, geocoder: false, homeButton: false, sceneModePicker: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false, baseLayerPicker: false, terrainProvider: undefined });
@@ -667,7 +739,9 @@ async function initialize() {
     if (event.persisted) installScopeMask(viewer);
   });
   $('englishMap')?.addEventListener('click', toggleEnglishMap);
-  addLayerControls(); installAircraftCoverageRefresh(viewer); addTargetInteraction(); addCoordinateNavigation();
+  addLayerControls(); addCctvMediaControls(); installAircraftCoverageRefresh(viewer); addTargetInteraction(); addCoordinateNavigation();
+  window.addEventListener('pagehide', () => { if (state.cctv?.isEnabled()) state.cctv.disable(); });
+  window.addEventListener('pageshow', (event) => { if (event.persisted && state.layers.get('cctv')?.enabled) state.cctv?.enable(); });
   $('targetFly')?.addEventListener('click', flyToSelectedTarget); $('targetTrack')?.addEventListener('click', toggleTargetTracking); $('targetClear')?.addEventListener('click', clearSelectedTarget); $('menuToggle')?.addEventListener('click', () => toggleCommandPanel()); $('commandClose')?.addEventListener('click', () => toggleCommandPanel(false)); $('commandBackdrop')?.addEventListener('click', () => toggleCommandPanel(false));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') toggleCommandPanel(false); });
   document.addEventListener('click', (event) => { const panel = $('commandPanel'); if (state.commandPanelOpen && panel && !panel.contains(event.target) && event.target !== $('menuToggle')) toggleCommandPanel(false); });

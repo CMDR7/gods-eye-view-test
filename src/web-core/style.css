@@ -143,3 +143,20 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
   #targetPanel .targetName { font-size:10px; }
   #targetPanel .targetActions button { min-height:30px; font-size:6px; }
 }
+
+
+/* CCTV inspection media is intentionally inert until the user requests a frame. */
+.cctvMedia { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(120,220,255,.14); }
+.cctvMedia[hidden] { display: none; }
+.cctvMediaHeader { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font: 600 6px/1.3 'Orbitron', sans-serif; letter-spacing: .08em; color: rgba(159,178,189,.86); }
+#cctvMediaState { color: rgba(116,234,255,.9); text-align: right; }
+#cctvLoadFrame { min-height: 30px; padding: 6px 9px; font-size: 7px; }
+#cctvFrame { display: block; width: 100%; max-height: 220px; margin-top: 8px; object-fit: contain; background: rgba(0,0,0,.5); border: 1px solid rgba(120,220,255,.2); }
+#cctvFrame[hidden] { display: none; }
+.cctvAttribution { margin: 5px 0 0; color: var(--gev-muted); font: 500 6px/1.4 'Rajdhani', sans-serif; letter-spacing: .04em; }
+@media (max-width: 520px) {
+  #cctvFrame { max-height: 180px; }
+  .cctvMediaHeader { font-size: 5px; }
+}
+
+#targetPanel { max-height: calc(100dvh - 130px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
