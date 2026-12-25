@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeCctvCamera, validateViewportBounds } from './cctvProvider.js';
+import { groupCctvCameras, normalizeCctvCamera, validateViewportBounds } from './cctvProvider.js';
 
 test('normalizes valid camera metadata and preserves optional fields', () => {
   const camera = normalizeCctvCamera({
@@ -40,4 +40,26 @@ test('validates viewport bounds including antimeridian crossing', () => {
     west: 170, south: -10, east: -170, north: 10,
   });
   assert.throws(() => validateViewportBounds({ west: 0, south: 10, east: 1, north: 10 }));
+});
+
+test('groups coincident presets into one true-coordinate marker while preserving selectable views', () => {
+  const north = normalizeCctvCamera({
+    id: 'fi-c0450701', name: 'Northbound', lat: 61.5, lon: 23.7,
+    source: 'Fintraffic / digitraffic.fi', feedType: 'still-image', frameAvailable: true,
+  });
+  const south = normalizeCctvCamera({
+    id: 'fi-c0450702', name: 'Southbound', lat: 61.5, lon: 23.7,
+    source: 'Fintraffic / digitraffic.fi', feedType: 'still-image', frameAvailable: true,
+  });
+  const separate = normalizeCctvCamera({
+    id: 'fi-c0450801', name: 'Other station', lat: 61.6, lon: 23.8,
+    source: 'Fintraffic / digitraffic.fi', feedType: 'still-image', frameAvailable: true,
+  });
+  const groups = groupCctvCameras([north, south, separate]);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].lat, 61.5);
+  assert.equal(groups[0].lon, 23.7);
+  assert.equal(groups[0].cameraCount, 2);
+  assert.deepEqual(groups[0].cameras.map((camera) => camera.id), ['fi-c0450701', 'fi-c0450702']);
+  assert.equal(groups[1].cameraCount, 1);
 });
