@@ -177,6 +177,34 @@ test('cold-isolate frame request loads the trusted catalogue before validating t
   }
 });
 
+test('sources responses are cacheable only when fresh and vary by origin', async () => {
+  resetCctvWorkerStateForTests();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    dataUpdatedTime: '2026-12-25T10:00:00Z',
+    features: [feature('C04507', [23.7, 61.5, 120], [
+      { id: 'C0450701', inCollection: true, presentationName: 'Tampere North' },
+    ])],
+  }), { status: 200, headers: { 'Content-Type': 'application/geo+json' } });
+  try {
+    const response = await worker.fetch(new Request('https://cctv.example/api/cctv/sources?west=23&south=61&east=24&north=62', {
+      headers: { Origin: 'https://cmdr7.github.io' },
+    }), { GEV_CCTV_ALLOWED_ORIGINS: 'https://cmdr7.github.io' });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Cache-Control'), 'public, max-age=60, stale-while-revalidate=300');
+    assert.equal(response.headers.get('Vary'), 'Origin');
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://cmdr7.github.io');
+  } finally {
+    globalThis.fetch = originalFetch;
+    resetCctvWorkerStateForTests();
+  }
+});
+
+test('Worker Cache is enabled in the dedicated Wrangler configuration', async () => {
+  const config = JSON.parse(await readFile(new URL('./wrangler.jsonc', import.meta.url), 'utf8'));
+  assert.equal(config.cache?.enabled, true);
+});
+
 test('Web Core declares the dedicated CCTV API origin', async () => {
   const html = await readFile(new URL('../../web-core.html', import.meta.url), 'utf8');
   assert.match(html, /<meta name="gev-cctv-api" content="https:\/\/gev-cctv-api\.7cmdr7\.workers\.dev"\s*\/>/);

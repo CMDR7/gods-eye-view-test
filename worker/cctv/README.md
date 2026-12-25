@@ -27,6 +27,17 @@ No API key or secret is required for the Fintraffic catalogue. The `Digitraffic-
 - Frame responses are bounded to 5 MiB and 8 seconds; catalogue responses are bounded to 12 MiB and 12 seconds.
 - No image sweeps, video, HLS, or historical frame storage.
 
+## Response caching
+
+- Cloudflare Workers Cache is enabled in `wrangler.jsonc`; eligible responses are cached before Worker execution and use Cloudflare's tiered cache.
+- Fresh `/api/cctv/sources` viewport responses are cacheable for 60 seconds with up to 5 minutes of stale-while-revalidate.
+- The full request URL, including viewport and pagination query parameters, remains the cache key; distinct viewports do not share camera results.
+- Responses retain `Vary: Origin` so cached CORS responses remain origin-specific. Unlisted origins are rejected before a response can be cached.
+- Stale-good catalogue responses use `Cache-Control: no-store`; edge caching must not extend the Worker's 30-minute stale-good window.
+- Health and frame responses remain non-public/private as before. Frame requests are still user initiated.
+- This reduces repeated identical viewport requests and can serve cache hits without executing Worker code. It does **not** eliminate CPU cost for a cold cache miss or a new viewport. The cache is not a durable catalogue database and is not a substitute for measuring cold-path CPU.
+- Workers Cache is tiered and belongs to this Worker; behavior is controlled by `cache.enabled` and response `Cache-Control` headers. See [Cloudflare Workers Cache](https://developers.cloudflare.com/workers/cache/) and [configuration](https://developers.cloudflare.com/workers/cache/configuration/).
+
 ## Local tests
 
 Run `node --test worker.test.mjs` from this directory. The repository Web Core CI also runs this suite.
