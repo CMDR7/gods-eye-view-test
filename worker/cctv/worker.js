@@ -243,7 +243,9 @@ function allowFrameRequest(request) {
 
 async function handleFrame(cameraId) {
   const match = /^fi-(c\d{7})$/i.exec(cameraId);
-  if (!match) return json({ error: 'UNKNOWN CCTV CAMERA ID' }, 404);
+  if (!match || !catalogSnapshot?.cameras.some((camera) => camera.id === cameraId.toLowerCase())) {
+    return json({ error: 'UNKNOWN CCTV CAMERA ID' }, 404);
+  }
   const presetId = match[1].toUpperCase();
   const imageUrl = new URL(`${presetId}.jpg`, FINTRAFFIC_IMAGE_ORIGIN);
   const controller = new AbortController();

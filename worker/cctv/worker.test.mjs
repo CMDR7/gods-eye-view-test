@@ -95,13 +95,23 @@ test('frame route pins the provider host and rejects unrecognized IDs without fe
   }
 });
 
-test('frame proxy fetches only the fixed Fintraffic JPEG URL', async () => {
+test('frame proxy fetches only a catalogue-listed Fintraffic JPEG URL', async () => {
   resetCctvWorkerStateForTests();
   const originalFetch = globalThis.fetch;
-  let requestedUrl = '';
+  const requestedUrls = [];
   globalThis.fetch = async (input, init) => {
-    requestedUrl = String(input);
+    const requestedUrl = String(input);
+    requestedUrls.push(requestedUrl);
     assert.equal(init.redirect, 'manual');
+    if (requestedUrl === 'https://tie.digitraffic.fi/api/weathercam/v1/stations') {
+      return new Response(JSON.stringify({
+        dataUpdatedTime: '2026-12-25T10:00:00Z',
+        features: [feature('C04507', [23.7, 61.5, 120], [
+          { id: 'C0450701', inCollection: true, presentationName: 'Tampere North' },
+        ])],
+      }), { status: 200, headers: { 'Content-Type': 'application/geo+json' } });
+    }
+    assert.equal(requestedUrl, 'https://weathercam.digitraffic.fi/C0450701.jpg');
     assert.equal(init.headers.Accept, 'image/jpeg');
     return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), {
       status: 200,
@@ -109,15 +119,23 @@ test('frame proxy fetches only the fixed Fintraffic JPEG URL', async () => {
     });
   };
   try {
+    const sources = await worker.fetch(new Request('https://cctv.example/api/cctv/sources?west=23&south=61&east=24&north=62', {
+      headers: { Origin: 'https://cmdr7.github.io' },
+    }), { GEV_CCTV_ALLOWED_ORIGINS: 'https://cmdr7.github.io' });
+    assert.equal(sources.status, 200);
     const response = await worker.fetch(new Request('https://cctv.example/api/cctv/frame/fi-c0450701', {
       headers: { Origin: 'https://cmdr7.github.io' },
     }), { GEV_CCTV_ALLOWED_ORIGINS: 'https://cmdr7.github.io' });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('Content-Type'), 'image/jpeg');
-    assert.equal(requestedUrl, 'https://weathercam.digitraffic.fi/C0450701.jpg');
     assert.equal((await response.arrayBuffer()).byteLength, 4);
+    assert.deepEqual(requestedUrls, [
+      'https://tie.digitraffic.fi/api/weathercam/v1/stations',
+      'https://weathercam.digitraffic.fi/C0450701.jpg',
+    ]);
   } finally {
     globalThis.fetch = originalFetch;
+    resetCctvWorkerStateForTests();
   }
 });
 
