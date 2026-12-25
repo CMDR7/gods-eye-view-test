@@ -481,6 +481,18 @@ function updateTargetPanel(entity) {
   };
   if (meta.type === 'CCTV') {
     const camera = meta.camera || {};
+    const cameraViews = Array.isArray(meta.cameras) ? meta.cameras : [camera];
+    const viewSelect = $('cctvViewSelect');
+    if (viewSelect) {
+      viewSelect.replaceChildren(...cameraViews.map((view) => {
+        const option = document.createElement('option');
+        option.value = view.id;
+        option.textContent = [view.direction, view.name].filter(Boolean).join(' // ') || view.id;
+        return option;
+      }));
+      viewSelect.hidden = cameraViews.length < 2;
+      viewSelect.value = camera.id || '';
+    }
     setDetails([
       ['CITY', camera.city || '—'],
       ['COUNTRY', camera.country || '—'],
@@ -701,6 +713,18 @@ function addLayerControls() {
   });
 }
 function addCctvMediaControls() {
+  $('cctvViewSelect')?.addEventListener('change', (event) => {
+    const entity = state.selectedEntity;
+    if (entity?.gevMeta?.type !== 'CCTV') return;
+    const camera = (entity.gevMeta.cameras || []).find((view) => view.id === event.target.value);
+    if (!camera) return;
+    entity.gevMeta.camera = camera;
+    entity.gevMeta.id = camera.id;
+    entity.gevMeta.name = camera.name;
+    state.cctv?.selectCamera(camera);
+    updateTargetPanel(entity);
+    setStatus(`CAMERA VIEW SELECTED // ${camera.name}`, 'ok');
+  });
   $('cctvLoadFrame')?.addEventListener('click', async () => {
     const entity = state.selectedEntity;
     const camera = entity?.gevMeta?.type === 'CCTV' ? entity.gevMeta.camera : null;
