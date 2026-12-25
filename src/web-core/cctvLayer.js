@@ -1,5 +1,5 @@
 import * as Cesium from 'cesium';
-import { fetchCctvCatalogue, fetchCctvFrame } from './cctvProvider.js';
+import { fetchCctvCatalogue, fetchCctvFrame, groupCctvCameras } from './cctvProvider.js';
 
 const VIEWPORT_DEBOUNCE_MS = 350;
 const MAX_MARKERS = 250;
@@ -41,7 +41,7 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
 
   function renderCameras(cameras) {
     const existing = new Set(entitiesById.keys());
-    for (const camera of cameras.slice(0, MAX_MARKERS)) {
+    for (const camera of groupCctvCameras(cameras.slice(0, MAX_MARKERS))) {
       existing.delete(camera.id);
       let entity = entitiesById.get(camera.id);
       if (!entity) {
@@ -75,11 +75,12 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
         layerId: 'cctv',
         type: 'CCTV',
         name: camera.name,
-        id: camera.id,
+        id: camera.cameras?.[0]?.id || camera.id,
         source: camera.source,
         updated: camera.updatedAt || new Date().toISOString(),
         altitude: 0,
-        camera,
+        camera: camera.cameras?.[0] || camera,
+        cameras: camera.cameras || [camera],
       };
       entity.gevVisual = { color: Cesium.Color.fromCssColorString('#f0c66b'), pixelSize: 7 };
     }
