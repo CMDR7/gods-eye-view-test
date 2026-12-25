@@ -139,6 +139,44 @@ test('frame proxy fetches only a catalogue-listed Fintraffic JPEG URL', async ()
   }
 });
 
+
+test('cold-isolate frame request loads the trusted catalogue before validating the camera', async () => {
+  resetCctvWorkerStateForTests();
+  const originalFetch = globalThis.fetch;
+  const requestedUrls = [];
+  globalThis.fetch = async (input, init) => {
+    const requestedUrl = String(input);
+    requestedUrls.push(requestedUrl);
+    assert.equal(init.redirect, 'manual');
+    if (requestedUrl === 'https://tie.digitraffic.fi/api/weathercam/v1/stations') {
+      return new Response(JSON.stringify({
+        dataUpdatedTime: '2026-12-25T10:00:00Z',
+        features: [feature('C04507', [23.7, 61.5, 120], [
+          { id: 'C0450701', inCollection: true, presentationName: 'Tampere North' },
+        ])],
+      }), { status: 200, headers: { 'Content-Type': 'application/geo+json' } });
+    }
+    assert.equal(requestedUrl, 'https://weathercam.digitraffic.fi/C0450701.jpg');
+    return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), {
+      status: 200,
+      headers: { 'Content-Type': 'image/jpeg' },
+    });
+  };
+  try {
+    const response = await worker.fetch(new Request('https://cctv.example/api/cctv/frame/fi-c0450701', {
+      headers: { Origin: 'https://cmdr7.github.io' },
+    }), { GEV_CCTV_ALLOWED_ORIGINS: 'https://cmdr7.github.io' });
+    assert.equal(response.status, 200);
+    assert.deepEqual(requestedUrls, [
+      'https://tie.digitraffic.fi/api/weathercam/v1/stations',
+      'https://weathercam.digitraffic.fi/C0450701.jpg',
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    resetCctvWorkerStateForTests();
+  }
+});
+
 test('Web Core declares the dedicated CCTV API origin', async () => {
   const html = await readFile(new URL('../../web-core.html', import.meta.url), 'utf8');
   assert.match(html, /<meta name="gev-cctv-api" content="https:\/\/gev-cctv-api\.7cmdr7\.workers\.dev"\s*\/>/);
