@@ -4,7 +4,7 @@ import { fetchCctvCatalogue, fetchCctvFrame } from './cctvProvider.js';
 const VIEWPORT_DEBOUNCE_MS = 350;
 const MAX_MARKERS = 250;
 
-export function createCctvLayer({ viewer, dataSource, onStatus }) {
+export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInvalidated }) {
   let enabled = false;
   let catalogueController = null;
   let frameController = null;
@@ -86,6 +86,7 @@ export function createCctvLayer({ viewer, dataSource, onStatus }) {
     for (const id of existing) {
       const entity = entitiesById.get(id);
       if (entity) dataSource.entities.remove(entity);
+      if (id === selectedCameraId) { clearSelection(); onSelectionInvalidated?.(); }
       entitiesById.delete(id);
     }
     viewer.scene.requestRender();
@@ -138,6 +139,7 @@ export function createCctvLayer({ viewer, dataSource, onStatus }) {
     catalogueController?.abort();
     catalogueController = null;
     clearSelection();
+    onSelectionInvalidated?.();
     entitiesById.clear();
     dataSource.entities.removeAll();
     dataSource.show = false;
