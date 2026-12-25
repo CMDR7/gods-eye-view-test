@@ -27,6 +27,14 @@ No API key or secret is required for the Fintraffic catalogue. The `Digitraffic-
 - Frame responses are bounded to 5 MiB and 8 seconds; catalogue responses are bounded to 12 MiB and 12 seconds.
 - No image sweeps, video, HLS, or historical frame storage.
 
+## Catalogue normalization
+
+- Eligible presets are deduplicated as they are normalized using a `Map`, avoiding the former second full-array `Map` pass and temporary duplicate array.
+- Final deterministic ordering uses direct ASCII lexical comparison on provider-qualified IDs rather than locale collation. Provider IDs are constrained to the ASCII `fi-c########` form.
+- Duplicate IDs retain the prior last-record-wins behavior.
+- This is a bounded CPU/allocation reduction, not a solution to full GeoJSON download/decode/`JSON.parse` cost. Cold-miss CPU must still be measured after deployment.
+- A 2,000-station synthetic regression test validates unique IDs, deterministic ordering and duplicate semantics; it is a correctness/scale test, not a benchmark of Cloudflare CPU.
+
 ## Response caching
 
 - Cloudflare Workers Cache is enabled in `wrangler.jsonc`; eligible responses are cached before Worker execution and use Cloudflare's tiered cache.
