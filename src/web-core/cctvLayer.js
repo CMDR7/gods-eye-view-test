@@ -71,6 +71,12 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
         entity.position = Cesium.Cartesian3.fromDegrees(camera.lon, camera.lat, 0);
         if (entity.label) entity.label.text = camera.name;
       }
+      const cameraViews = camera.cameras || [camera];
+      const selectedView = cameraViews.find((view) => view.id === selectedCameraId) || cameraViews[0];
+      if (selectedCameraId && !cameraViews.some((view) => view.id === selectedCameraId)) {
+        clearSelection();
+        onSelectionInvalidated?.();
+      }
       entity.gevMeta = {
         layerId: 'cctv',
         type: 'CCTV',
@@ -79,8 +85,8 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
         source: camera.source,
         updated: camera.updatedAt || new Date().toISOString(),
         altitude: 0,
-        camera: camera.cameras?.[0] || camera,
-        cameras: camera.cameras || [camera],
+        camera: selectedView,
+        cameras: cameraViews,
       };
       entity.gevVisual = { color: Cesium.Color.fromCssColorString('#f0c66b'), pixelSize: 7 };
     }
