@@ -692,7 +692,11 @@ function addLayerControls() {
     const enabled = !cctv.enabled;
     setLayerEnabled('cctv', enabled);
     if (enabled) state.cctv.enable();
-    else { state.cctv.disable(); clearSelectedTarget(); }
+    else {
+      const selectedCctv = state.selectedLayerId === 'cctv';
+      state.cctv.disable();
+      if (selectedCctv) clearSelectedTarget();
+    }
     document.querySelector('[data-layer="cctv"]')?.setAttribute('aria-pressed', String(enabled));
   });
 }
