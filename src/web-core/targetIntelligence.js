@@ -1,4 +1,5 @@
 import * as satellite from 'satellite.js';
+import { supportsRemoteTargetIntelligence } from './targetIntelligencePolicy.js';
 
 const AIRCRAFT_CACHE_TTL_MS = 60_000;
 const SATELLITE_CACHE_TTL_MS = 2 * 60 * 60 * 1000;
@@ -184,7 +185,7 @@ async function enrichTarget(targetKey) {
 
   // Earthquake and CCTV metadata are populated synchronously by main.js.
   // Do not replace their completed detail grids with the remote-enrichment loading row.
-  if (type === 'EARTHQUAKE' || type === 'CCTV') return;
+  if (type === 'EARTHQUAKE' || !supportsRemoteTargetIntelligence(type)) return;
 
   renderDetails([{ label: 'INTELLIGENCE', value: 'LOADING…' }]);
   try {
