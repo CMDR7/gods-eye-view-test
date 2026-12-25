@@ -158,3 +158,5 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
   #cctvFrame { max-height: 180px; }
   .cctvMediaHeader { font-size: 5px; }
 }
+
+#targetPanel { max-height: calc(100dvh - 130px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
