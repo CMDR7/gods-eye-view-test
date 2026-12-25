@@ -223,7 +223,11 @@ function handleSources(url, snapshot, stale) {
     catalogueFetchedAt: new Date(snapshot.fetchedAt).toISOString(),
     stale,
     totalInViewport: matches.length,
-  }, 200, { 'X-CCTV-Cache': stale ? 'STALE' : 'FRESH' });
+  }, 200, {
+    'X-CCTV-Cache': stale ? 'STALE' : 'FRESH',
+    // Never let an edge cache extend the Worker's 30-minute stale-good window.
+    'Cache-Control': stale ? 'no-store' : 'public, max-age=60, stale-while-revalidate=300',
+  });
 }
 
 function allowFrameRequest(request) {
