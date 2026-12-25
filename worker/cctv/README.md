@@ -20,6 +20,7 @@ No API key or secret is required for the Fintraffic catalogue. The `Digitraffic-
 
 - No D1, KV, R2, Durable Object, Cron Trigger or scheduled job.
 - A per-isolate in-memory catalogue snapshot uses a 10-minute fresh window and a 30-minute stale-good window.
+- Frame requests independently obtain/refresh the trusted catalogue before validating a preset ID. A valid frame request no longer depends on a prior `/sources` request reaching the same isolate.
 - When a stale snapshot is available, the request returns it while a background refresh is attempted. A cold isolate fetches the provider catalogue synchronously.
 - This cache is intentionally a first implementation baseline, not a durable global cache. Cold isolates/colos can fetch independently. Benchmark request volume and Worker CPU before deciding whether D1 or another shared cache is justified.
 - Still images are fetched only on explicit frame requests. A small per-isolate frame-request throttle is best-effort, not a global rate limiter.
@@ -33,3 +34,10 @@ Run `node --test worker.test.mjs` from this directory. The repository Web Core C
 ## Deployment gate
 
 This Worker is not deployed by this change. No deploy workflow is included. Provisioning, binding, production origin configuration and deployment require separate approval.
+
+
+## Camera view selection
+
+- Presets sharing the same provider coordinates are grouped into one map marker to avoid overlapping, unpickable Cesium entities.
+- The marker retains the exact provider coordinates. The inspection panel exposes each preset in a camera-view selector; still-image loading remains explicit for the selected preset.
+- Grouping is client-side presentation only. Provider IDs and per-preset frame URLs remain distinct.

@@ -1,5 +1,5 @@
 import * as Cesium from 'cesium';
-import { fetchCctvCatalogue, fetchCctvFrame } from './cctvProvider.js';
+import { fetchCctvCatalogue, fetchCctvFrame, groupCctvCameras } from './cctvProvider.js';
 
 const VIEWPORT_DEBOUNCE_MS = 350;
 const MAX_MARKERS = 250;
@@ -41,7 +41,7 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
 
   function renderCameras(cameras) {
     const existing = new Set(entitiesById.keys());
-    for (const camera of cameras.slice(0, MAX_MARKERS)) {
+    for (const camera of groupCctvCameras(cameras.slice(0, MAX_MARKERS))) {
       existing.delete(camera.id);
       let entity = entitiesById.get(camera.id);
       if (!entity) {
@@ -71,22 +71,29 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
         entity.position = Cesium.Cartesian3.fromDegrees(camera.lon, camera.lat, 0);
         if (entity.label) entity.label.text = camera.name;
       }
+      const cameraViews = camera.cameras || [camera];
+      const selectedView = cameraViews.find((view) => view.id === selectedCameraId) || cameraViews[0];
+      if (selectedCameraId && !cameraViews.some((view) => view.id === selectedCameraId)) {
+        clearSelection();
+        onSelectionInvalidated?.();
+      }
       entity.gevMeta = {
         layerId: 'cctv',
         type: 'CCTV',
         name: camera.name,
-        id: camera.id,
+        id: selectedView.id,
         source: camera.source,
         updated: camera.updatedAt || new Date().toISOString(),
         altitude: 0,
-        camera,
+        camera: selectedView,
+        cameras: cameraViews,
       };
       entity.gevVisual = { color: Cesium.Color.fromCssColorString('#f0c66b'), pixelSize: 7 };
     }
     for (const id of existing) {
       const entity = entitiesById.get(id);
       if (entity) dataSource.entities.remove(entity);
-      if (id === selectedCameraId) { clearSelection(); onSelectionInvalidated?.(); }
+      if (entity?.gevMeta?.cameras?.some((camera) => camera.id === selectedCameraId)) { clearSelection(); onSelectionInvalidated?.(); }
       entitiesById.delete(id);
     }
     viewer.scene.requestRender();

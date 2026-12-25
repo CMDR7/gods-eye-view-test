@@ -160,3 +160,25 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 }
 
 #targetPanel { max-height: calc(100dvh - 130px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+
+
+/* CCTV multi-view station selector */
+.cctvViewLabel {
+  display: block;
+  margin: 0.65rem 0 0.35rem;
+  color: var(--muted, #a9a9a9);
+  font: 600 0.68rem Rajdhani, sans-serif;
+  letter-spacing: 0.12em;
+}
+.cctvViewSelect {
+  width: 100%;
+  min-height: 2.5rem;
+  margin-bottom: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  color: inherit;
+  background: rgba(5, 7, 10, 0.92);
+  border: 1px solid rgba(240, 198, 107, 0.45);
+  border-radius: 3px;
+  font: 500 0.85rem Rajdhani, sans-serif;
+}
+.cctvViewSelect[hidden] { display: none; }

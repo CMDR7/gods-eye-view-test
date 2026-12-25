@@ -58,6 +58,28 @@ async function readJson(url, signal) {
   return payload;
 }
 
+export function groupCctvCameras(cameras) {
+  const groups = new Map();
+  for (const camera of cameras || []) {
+    if (!camera) continue;
+    const key = `${camera.source || 'unknown'}|${camera.lat}|${camera.lon}`;
+    const group = groups.get(key);
+    if (group) group.push(camera);
+    else groups.set(key, [camera]);
+  }
+  return [...groups.entries()].map(([key, views]) => {
+    const first = views[0];
+    const cameraViews = Object.freeze([...views]);
+    return Object.freeze({
+      ...first,
+      id: `station:${key}`,
+      name: views.length > 1 ? `${first.city || first.name} · ${views.length} VIEWS` : first.name,
+      cameraCount: views.length,
+      cameras: cameraViews,
+    });
+  });
+}
+
 export function validateViewportBounds(bounds) {
   const values = ['west', 'south', 'east', 'north'].map((key) => Number(bounds?.[key]));
   if (!values.every(Number.isFinite)) throw new Error('INVALID CCTV VIEWPORT');

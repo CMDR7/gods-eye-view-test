@@ -241,11 +241,23 @@ function allowFrameRequest(request) {
   return current.count <= FRAME_RATE_LIMIT;
 }
 
-async function handleFrame(cameraId) {
+async function handleFrame(cameraId, ctx) {
   const match = /^fi-(c\d{7})$/i.exec(cameraId);
-  if (!match || !catalogSnapshot?.cameras.some((camera) => camera.id === cameraId.toLowerCase())) {
+  if (!match) return json({ error: 'UNKNOWN CCTV CAMERA ID' }, 404);
+
+  let snapshot;
+  try {
+    ({ snapshot } = await getCatalogue(ctx));
+  } catch (error) {
+    return json({
+      error: 'CCTV CATALOGUE UNAVAILABLE',
+      detail: String(error?.message || error).slice(0, 120),
+    }, 503);
+  }
+  if (!snapshot.cameras.some((camera) => camera.id === cameraId.toLowerCase())) {
     return json({ error: 'UNKNOWN CCTV CAMERA ID' }, 404);
   }
+
   const presetId = match[1].toUpperCase();
   const imageUrl = new URL(`${presetId}.jpg`, FINTRAFFIC_IMAGE_ORIGIN);
   const controller = new AbortController();
@@ -321,7 +333,7 @@ export default {
       try { cameraId = decodeURIComponent(url.pathname.slice(framePrefix.length)); }
       catch { return json({ error: 'INVALID CCTV CAMERA ID' }, 400, headers); }
       try {
-        const response = await handleFrame(cameraId);
+        const response = await handleFrame(cameraId, ctx);
         return addHeaders(response, headers);
       } catch (error) {
         return json({ error: 'CAMERA FRAME UNAVAILABLE', detail: String(error?.message || error).slice(0, 100) }, 502, headers);
