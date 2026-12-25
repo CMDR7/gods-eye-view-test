@@ -56,6 +56,25 @@ test('rejects invalid provider coordinates and malformed catalogue', () => {
   assert.throws(() => normalizeFintrafficCatalogue({ features: null }));
 });
 
+test('normalizes large catalogues with unique deterministic IDs and last-record-wins deduplication', () => {
+  const features = [];
+  for (let index = 1; index <= 2000; index += 1) {
+    const station = String(index).padStart(5, '0');
+    features.push(feature(`C${station}`, [23.7, 61.5], [
+      { id: `C${station}01`, inCollection: true, presentationName: `Camera ${station}` },
+    ]));
+  }
+  // Duplicate the first preset later in the provider feed; preserve prior last-wins behavior.
+  features.push(feature('C00001', [23.7, 61.5], [
+    { id: 'C0000101', inCollection: true, presentationName: 'Updated duplicate' },
+  ]));
+  const result = normalizeFintrafficCatalogue({ features });
+  assert.equal(result.cameras.length, 2000);
+  assert.equal(result.cameras[0].id, 'fi-c0000101');
+  assert.equal(result.cameras.at(-1).id, 'fi-c0200001');
+  assert.equal(result.cameras[0].name, 'Updated duplicate');
+});
+
 test('validates bounding boxes and handles antimeridian crossing', () => {
   const params = new URLSearchParams({ west: '170', south: '-10', east: '-170', north: '10' });
   const bounds = validateBounds(params);
