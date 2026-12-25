@@ -182,9 +182,9 @@ async function enrichTarget(targetKey) {
   const id = idParts.join(':');
   const serial = ++requestSerial;
 
-  // Earthquake details are populated synchronously from the USGS feature in main.js.
-  // Do not re-render this panel from DOM text: that would overwrite the expanded event fields.
-  if (type === 'EARTHQUAKE') return;
+  // Earthquake and CCTV metadata are populated synchronously by main.js.
+  // Do not replace their completed detail grids with the remote-enrichment loading row.
+  if (type === 'EARTHQUAKE' || type === 'CCTV') return;
 
   renderDetails([{ label: 'INTELLIGENCE', value: 'LOADING…' }]);
   try {
