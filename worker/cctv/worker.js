@@ -321,7 +321,7 @@ export default {
       try { cameraId = decodeURIComponent(url.pathname.slice(framePrefix.length)); }
       catch { return json({ error: 'INVALID CCTV CAMERA ID' }, 400, headers); }
       try {
-        const response = await handleFrame(cameraId);
+        const response = await handleFrame(cameraId, ctx);
         return addHeaders(response, headers);
       } catch (error) {
         return json({ error: 'CAMERA FRAME UNAVAILABLE', detail: String(error?.message || error).slice(0, 100) }, 502, headers);
