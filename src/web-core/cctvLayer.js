@@ -87,7 +87,7 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
     for (const id of existing) {
       const entity = entitiesById.get(id);
       if (entity) dataSource.entities.remove(entity);
-      if (id === selectedCameraId) { clearSelection(); onSelectionInvalidated?.(); }
+      if (entity?.gevMeta?.cameras?.some((camera) => camera.id === selectedCameraId)) { clearSelection(); onSelectionInvalidated?.(); }
       entitiesById.delete(id);
     }
     viewer.scene.requestRender();
