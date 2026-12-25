@@ -83,8 +83,8 @@ export function normalizeFintrafficCatalogue(payload) {
       stationHasCamera = true;
       const presetName = cleanText(preset.presentationName || preset.name, 120);
       cameras.push({
-        id: \`fi-\${presetId.toLowerCase()}\`,
-        name: presetName || cleanText(properties.name, 120) || \`Fintraffic camera \${presetId}\`,
+        id: `fi-${presetId.toLowerCase()}`,
+        name: presetName || cleanText(properties.name, 120) || `Fintraffic camera ${presetId}`,
         lat,
         lon,
         city: cleanText(properties.municipality, 100) || 'Finland',
@@ -167,7 +167,7 @@ async function fetchCatalogue() {
       signal: controller.signal,
     });
     if (response.status >= 300 && response.status < 400) throw new Error('FINTRAFFIC CATALOGUE REDIRECT REJECTED');
-    if (!response.ok) throw new Error(\`FINTRAFFIC CATALOGUE HTTP \${response.status}\`);
+    if (!response.ok) throw new Error(`FINTRAFFIC CATALOGUE HTTP ${response.status}`);
     const bytes = await readCapped(response, MAX_CATALOG_BYTES);
     const payload = JSON.parse(new TextDecoder().decode(bytes));
     const normalized = normalizeFintrafficCatalogue(payload);
@@ -245,7 +245,7 @@ async function handleFrame(cameraId) {
   const match = /^fi-(c\d{7})$/i.exec(cameraId);
   if (!match) return json({ error: 'UNKNOWN CCTV CAMERA ID' }, 404);
   const presetId = match[1].toUpperCase();
-  const imageUrl = new URL(\`\${presetId}.jpg\`, FINTRAFFIC_IMAGE_ORIGIN);
+  const imageUrl = new URL(`${presetId}.jpg`, FINTRAFFIC_IMAGE_ORIGIN);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FRAME_TIMEOUT_MS);
   try {
@@ -255,7 +255,7 @@ async function handleFrame(cameraId) {
       signal: controller.signal,
     });
     if (upstream.status >= 300 && upstream.status < 400) return json({ error: 'CAMERA IMAGE REDIRECT REJECTED' }, 502);
-    if (!upstream.ok) return json({ error: \`CAMERA IMAGE HTTP \${upstream.status}\` }, upstream.status === 404 ? 404 : 502);
+    if (!upstream.ok) return json({ error: `CAMERA IMAGE HTTP ${upstream.status}` }, upstream.status === 404 ? 404 : 502);
     const type = (upstream.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
     if (type !== 'image/jpeg') return json({ error: 'UNSUPPORTED CAMERA IMAGE TYPE' }, 502);
     const bytes = await readCapped(upstream, MAX_FRAME_BYTES);
