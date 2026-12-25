@@ -242,7 +242,7 @@ function allowFrameRequest(request) {
 }
 
 async function handleFrame(cameraId, ctx) {
-  const match = /^fi-(c\\d{7})$/i.exec(cameraId);
+  const match = /^fi-(c\d{7})$/i.exec(cameraId);
   if (!match) return json({ error: 'UNKNOWN CCTV CAMERA ID' }, 404);
 
   let snapshot;
