@@ -138,8 +138,9 @@ export function createCctvLayer({ viewer, dataSource, onStatus, onSelectionInval
     viewer.camera.moveEnd.removeEventListener(onCameraMove);
     catalogueController?.abort();
     catalogueController = null;
+    const hadSelection = Boolean(selectedCameraId);
     clearSelection();
-    onSelectionInvalidated?.();
+    if (hadSelection) onSelectionInvalidated?.();
     entitiesById.clear();
     dataSource.entities.removeAll();
     dataSource.show = false;
