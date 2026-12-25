@@ -269,7 +269,7 @@ async function handleFrame(cameraId, ctx) {
       signal: controller.signal,
     });
     if (upstream.status >= 300 && upstream.status < 400) return json({ error: 'CAMERA IMAGE REDIRECT REJECTED' }, 502);
-    if (!upstream.ok) return json({ error: `CAMERA IMAGE HTTP ${upstream.status}`, }, upstream.status === 404 ? 404 : 502);
+    if (!upstream.ok) return json({ error: `CAMERA IMAGE HTTP ${upstream.status}` }, upstream.status === 404 ? 404 : 502);
     const type = (upstream.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
     if (type !== 'image/jpeg') return json({ error: 'UNSUPPORTED CAMERA IMAGE TYPE' }, 502);
     const bytes = await readCapped(upstream, MAX_FRAME_BYTES);
