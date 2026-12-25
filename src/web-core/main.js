@@ -448,6 +448,7 @@ function focusHome() { state.viewer.camera.flyHome(1.2); }
 function formatNumber(value, digits = 1) { return Number.isFinite(Number(value)) ? Number(value).toLocaleString(undefined, { maximumFractionDigits: digits }) : '—'; }
 function formatCoordinate(value, positive, negative) { if (!Number.isFinite(Number(value))) return '—'; const numeric = Number(value); return `${Math.abs(numeric).toFixed(4)}° ${numeric >= 0 ? positive : negative}`; }
 function formatUpdated(value) { if (!value) return '—'; const date = new Date(value); if (Number.isNaN(date.getTime())) return '—'; return date.toLocaleTimeString([], { hour12: false }) + ' UTC'; }
+function formatUpdatedUtc(value) { if (!value) return '—'; const date = new Date(value); if (Number.isNaN(date.getTime())) return '—'; return date.toLocaleString([], { timeZone: 'UTC', hour12: false }) + ' UTC'; }
 function setTargetField(id, value) { const el = $(id); if (el) el.textContent = value ?? '—'; }
 function restoreSelectedVisual(entity) {
   if (!entity?.point || !entity.gevVisual) return;
@@ -469,7 +470,7 @@ function updateTargetPanel(entity) {
   const lat = cartographic ? Cesium.Math.toDegrees(cartographic.latitude) : Number.NaN;
   const altitude = Number.isFinite(Number(meta.altitude)) ? Number(meta.altitude) : cartographic?.height;
   setTargetField('targetType', meta.type === 'AIRCRAFT' ? `${meta.classification === 'military' ? 'MILITARY' : 'CIVILIAN'} AIRCRAFT` : meta.type || 'UNKNOWN'); setTargetField('targetName', meta.name || 'UNKNOWN'); setTargetField('targetId', meta.id || entity?.id || '—');
-  setTargetField('targetPosition', `${formatCoordinate(lat, 'N', 'S')} / ${formatCoordinate(lon, 'E', 'W')}`); setTargetField('targetAltitude', `${formatNumber(altitude, 0)} M`); setTargetField('targetSource', meta.source || '—'); setTargetField('targetUpdated', formatUpdated(meta.updated));
+  setTargetField('targetPosition', `${formatCoordinate(lat, 'N', 'S')} / ${formatCoordinate(lon, 'E', 'W')}`); setTargetField('targetAltitude', meta.type === 'CCTV' ? '—' : `${formatNumber(altitude, 0)} M`); setTargetField('targetSource', meta.source || '—'); setTargetField('targetUpdated', meta.type === 'CCTV' ? formatUpdatedUtc(meta.updated) : formatUpdated(meta.updated));
   const detail = $('targetDetail');
   const detailLabels = detail?.querySelectorAll('[data-detail-label]') || [];
   const detailValues = detail?.querySelectorAll('[data-detail-value]') || [];
@@ -486,8 +487,8 @@ function updateTargetPanel(entity) {
       ['DIRECTION', camera.direction || '—'],
       ['STATUS', (camera.status || 'unknown').toUpperCase()],
       ['FEED', (camera.feedType || 'unsupported').toUpperCase()],
-      ['LAST UPDATE', formatUpdated(camera.updatedAt)],
-      ['LAST FRAME', formatUpdated(camera.lastFrameAt)],
+      ['LAST UPDATE', formatUpdatedUtc(camera.updatedAt)],
+      ['LAST FRAME', formatUpdatedUtc(camera.lastFrameAt)],
       ['ATTRIBUTION', camera.attribution || camera.source || '—'],
     ]);
     const media = $('cctvMedia');
