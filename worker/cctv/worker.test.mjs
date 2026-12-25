@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import worker, {
   isInsideBounds,
   normalizeFintrafficCatalogue,
@@ -92,6 +93,37 @@ test('frame route pins the provider host and rejects unrecognized IDs without fe
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('frame proxy fetches only the fixed Fintraffic JPEG URL', async () => {
+  resetCctvWorkerStateForTests();
+  const originalFetch = globalThis.fetch;
+  let requestedUrl = '';
+  globalThis.fetch = async (input, init) => {
+    requestedUrl = String(input);
+    assert.equal(init.redirect, 'manual');
+    assert.equal(init.headers.Accept, 'image/jpeg');
+    return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), {
+      status: 200,
+      headers: { 'Content-Type': 'image/jpeg' },
+    });
+  };
+  try {
+    const response = await worker.fetch(new Request('https://cctv.example/api/cctv/frame/fi-c0450701', {
+      headers: { Origin: 'https://cmdr7.github.io' },
+    }), { GEV_CCTV_ALLOWED_ORIGINS: 'https://cmdr7.github.io' });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Content-Type'), 'image/jpeg');
+    assert.equal(requestedUrl, 'https://weathercam.digitraffic.fi/C0450701.jpg');
+    assert.equal((await response.arrayBuffer()).byteLength, 4);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Web Core declares the dedicated CCTV API origin', async () => {
+  const html = await readFile(new URL('../../web-core.html', import.meta.url), 'utf8');
+  assert.match(html, /<meta name="gev-cctv-api" content="https:\/\/gev-cctv-api\.7cmdr7\.workers\.dev"\s*\/>/);
 });
 
 test('sources endpoint fetches and filters the live-provider contract', async () => {

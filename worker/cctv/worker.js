@@ -96,7 +96,7 @@ export function normalizeFintrafficCatalogue(payload) {
         feedType: 'still-image',
         frameAvailable: true,
         updatedAt: validIso(payload.dataUpdatedTime),
-        lastFrameAt: validIso(properties.dataUpdatedTime || payload.dataUpdatedTime),
+        lastFrameAt: validIso(properties.dataUpdatedTime),
       });
     }
     if (stationHasCamera) eligibleStations += 1;
@@ -318,8 +318,12 @@ export default {
       let cameraId;
       try { cameraId = decodeURIComponent(url.pathname.slice(framePrefix.length)); }
       catch { return json({ error: 'INVALID CCTV CAMERA ID' }, 400, headers); }
-      const response = await handleFrame(cameraId);
-      return addHeaders(response, headers);
+      try {
+        const response = await handleFrame(cameraId);
+        return addHeaders(response, headers);
+      } catch (error) {
+        return json({ error: 'CAMERA FRAME UNAVAILABLE', detail: String(error?.message || error).slice(0, 100) }, 502, headers);
+      }
     }
     return json({ error: 'NOT FOUND' }, 404, headers);
   },
